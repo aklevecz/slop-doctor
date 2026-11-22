@@ -1,0 +1,86 @@
+// Shared vocabulary for the client and the server.
+
+/** Where the fixing happens. */
+export const REPARE_URL = 'https://getrepare.com';
+
+/** Raster tiles for the maps. Swap for another provider here. */
+export const TILE_URL = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+export const TILE_ATTRIBUTION =
+	'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors';
+
+/** @typedef {'spotted' | 'treating' | 'cured'} Status */
+
+/** @type {{ id: Status, label: string, blurb: string }[]} */
+export const STATUSES = [
+	{ id: 'spotted', label: 'Spotted', blurb: 'Identified, not yet treated' },
+	{ id: 'treating', label: 'In treatment', blurb: 'A fix is in progress' },
+	{ id: 'cured', label: 'Cured', blurb: 'Fixed and documented' }
+];
+
+export const KINDS = [
+	{ id: 'billboard', label: 'Billboard' },
+	{ id: 'poster', label: 'Poster or flyer' },
+	{ id: 'signage', label: 'Storefront or signage' },
+	{ id: 'menu', label: 'Menu' },
+	{ id: 'packaging', label: 'Packaging' },
+	{ id: 'mural', label: 'Mural or wrap' },
+	{ id: 'screen', label: 'Screen or display' },
+	{ id: 'other', label: 'Other' }
+];
+
+/**
+ * @typedef {Object} Case
+ * @property {number} id
+ * @property {string} title
+ * @property {string} place
+ * @property {number} lat
+ * @property {number} lng
+ * @property {string} kind
+ * @property {Status} status
+ * @property {string} spotted_on
+ * @property {string | null} treated_on
+ * @property {string} diagnosis
+ * @property {string} treatment
+ * @property {string | null} before_key
+ * @property {string | null} after_key
+ * @property {number} created_at
+ * @property {number} updated_at
+ */
+
+/** @param {string} id */
+export function statusLabel(id) {
+	return STATUSES.find((s) => s.id === id)?.label ?? id;
+}
+
+/** @param {string} id */
+export function kindLabel(id) {
+	return KINDS.find((k) => k.id === id)?.label ?? 'Other';
+}
+
+/** "7" → "007" @param {number} id */
+export function caseNo(id) {
+	return String(id).padStart(3, '0');
+}
+
+/** @param {string | null | undefined} key */
+export function imageUrl(key) {
+	return key ? `/img/${key}` : null;
+}
+
+/** "2026-11-22" → "Nov 22, 2026" @param {string | null | undefined} ymd */
+export function formatDate(ymd) {
+	if (!ymd || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return '';
+	return new Date(`${ymd}T00:00:00Z`).toLocaleDateString('en-US', {
+		year: 'numeric',
+		month: 'short',
+		day: 'numeric',
+		timeZone: 'UTC'
+	});
+}
+
+/** Today in the viewer's own timezone, as YYYY-MM-DD. */
+export function today() {
+	const d = new Date();
+	const p = (/** @type {number} */ n) => String(n).padStart(2, '0');
+	return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}

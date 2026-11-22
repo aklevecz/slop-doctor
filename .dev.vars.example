@@ -1,0 +1,4 @@
+# Copy to .dev.vars (gitignored) for local development.
+# .dev.vars is read by `wrangler dev` and by the Vite dev server (via getPlatformProxy).
+# The key you type on /login to admit and edit cases. Use a long random string in production.
+ADMIN_KEY=change-me

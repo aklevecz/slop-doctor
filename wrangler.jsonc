@@ -1,0 +1,34 @@
+{
+	// Cloudflare Workers config (NOT Pages).
+	// `wrangler deploy` ships the SvelteKit app as a Worker with Static Assets.
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "slop-doctor",
+	"main": ".svelte-kit/cloudflare/_worker.js",
+	"compatibility_date": "2025-01-01",
+	"compatibility_flags": ["nodejs_compat"],
+	"assets": {
+		"binding": "ASSETS",
+		"directory": ".svelte-kit/cloudflare"
+	},
+	// D1: the case records.
+	// Create with: wrangler d1 create slop_doctor  → paste the returned database_id below.
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "slop_doctor",
+			"database_id": "REPLACE_WITH_D1_DATABASE_ID",
+			"migrations_dir": "migrations"
+		}
+	],
+	// R2: the before/after photos.
+	// Create with: wrangler r2 bucket create slop-doctor-images
+	"r2_buckets": [
+		{
+			"binding": "IMAGES",
+			"bucket_name": "slop-doctor-images"
+		}
+	]
+	// ADMIN_KEY is a secret, NOT a var. Set it with:
+	//   wrangler secret put ADMIN_KEY
+	// For local dev, put it in .dev.vars (gitignored).
+}

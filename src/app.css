@@ -1,0 +1,232 @@
+:root {
+	--paper: #f3f0e8;
+	--card: #fbfaf6;
+	--ink: #1b211e;
+	--muted: #666e68;
+	--line: #d8d3c5;
+	--green: #0e7c5b;
+	--green-ink: #0a5c44;
+	--spotted: #cf3f2b;
+	--treating: #b97a06;
+	--cured: #0e7c5b;
+	--header-h: 56px;
+	--font-body: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+	--font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	margin: 0;
+	padding: 0;
+	background: var(--paper);
+	color: var(--ink);
+	font-family: var(--font-body);
+	line-height: 1.55;
+	-webkit-text-size-adjust: 100%;
+}
+
+h1,
+h2,
+h3 {
+	line-height: 1.2;
+	margin: 0;
+	text-wrap: balance;
+}
+
+p {
+	margin: 0;
+}
+
+a {
+	color: var(--green-ink);
+}
+
+img {
+	max-width: 100%;
+	display: block;
+}
+
+/* Chart-style field label */
+.label {
+	font-family: var(--font-mono);
+	font-size: 0.7rem;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--muted);
+}
+
+.btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.4rem;
+	font: inherit;
+	font-size: 0.9rem;
+	font-weight: 600;
+	line-height: 1.2;
+	padding: 0.6rem 0.95rem;
+	border-radius: 8px;
+	border: 1px solid var(--green);
+	background: var(--green);
+	color: #fff;
+	cursor: pointer;
+	text-decoration: none;
+	white-space: nowrap;
+}
+.btn:hover {
+	background: var(--green-ink);
+	border-color: var(--green-ink);
+}
+.btn.ghost {
+	background: transparent;
+	color: var(--ink);
+	border-color: var(--line);
+}
+.btn.ghost:hover {
+	border-color: var(--ink);
+	background: transparent;
+}
+.btn.danger {
+	background: transparent;
+	color: var(--spotted);
+	border-color: var(--spotted);
+}
+.btn.danger:hover {
+	background: var(--spotted);
+	color: #fff;
+}
+.btn:disabled {
+	opacity: 0.55;
+	cursor: not-allowed;
+}
+
+:focus-visible {
+	outline: 2px solid var(--green);
+	outline-offset: 2px;
+}
+
+input[type='text'],
+input[type='password'],
+input[type='date'],
+select,
+textarea {
+	width: 100%;
+	font: inherit;
+	font-size: 1rem;
+	color: var(--ink);
+	background: #fff;
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	padding: 0.6rem 0.7rem;
+}
+textarea {
+	resize: vertical;
+	min-height: 6.5rem;
+}
+
+/* Status colours, shared by badges, pins and filters */
+.s-spotted {
+	--status: var(--spotted);
+}
+.s-treating {
+	--status: var(--treating);
+}
+.s-cured {
+	--status: var(--cured);
+}
+
+.badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	font-family: var(--font-mono);
+	font-size: 0.7rem;
+	letter-spacing: 0.06em;
+	text-transform: uppercase;
+	color: var(--status);
+	white-space: nowrap;
+}
+.badge::before {
+	content: '';
+	width: 0.55rem;
+	height: 0.55rem;
+	border-radius: 50%;
+	background: var(--status);
+}
+
+/* Map pins. Leaflet builds these outside any component, so they're styled globally. */
+.sd-pin {
+	background: none;
+	border: none;
+}
+.sd-pin span {
+	display: block;
+	position: relative;
+	width: 26px;
+	height: 26px;
+	border-radius: 50% 50% 50% 0;
+	transform: rotate(-45deg);
+	transform-origin: center;
+	background: var(--status);
+	border: 2px solid #fff;
+	box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+	transition: scale 0.12s ease;
+}
+.sd-pin span::after {
+	content: '';
+	position: absolute;
+	inset: 7px;
+	border-radius: 50%;
+	background: #fff;
+}
+.sd-pin.is-active span {
+	scale: 1.3;
+}
+@media (prefers-reduced-motion: reduce) {
+	.sd-pin span {
+		transition: none;
+	}
+}
+
+.leaflet-container {
+	font-family: var(--font-body);
+	background: #e6e2d6;
+}
+.leaflet-popup-content-wrapper {
+	border-radius: 10px;
+}
+.leaflet-popup-content {
+	margin: 0;
+	width: 220px !important;
+}
+/* Outranks Leaflet's own link colour inside the map. */
+.leaflet-container a.sd-popup {
+	display: block;
+	color: var(--ink);
+	text-decoration: none;
+}
+.sd-popup img {
+	width: 100%;
+	height: 120px;
+	object-fit: cover;
+	border-radius: 10px 10px 0 0;
+}
+.sd-popup .sd-popup-body {
+	padding: 0.65rem 0.8rem 0.75rem;
+	display: grid;
+	gap: 0.2rem;
+}
+.sd-popup strong {
+	font-size: 0.95rem;
+	line-height: 1.25;
+	overflow-wrap: anywhere;
+}
+.sd-popup .sd-popup-open {
+	font-size: 0.8rem;
+	color: var(--green-ink);
+	font-weight: 600;
+}
