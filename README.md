@@ -10,7 +10,7 @@ standalone repo later (`git subtree split --prefix=slop-doctor`).
 
 ## How a case moves
 
-1. **Spotted** — sign in, hit _Admit a case_, add a photo. If the photo carries GPS data the
+1. **Spotted** — sign in, hit _New case_, add a photo. If the photo carries GPS data the
    pin places itself (and the date fills in); otherwise click the map or use your location.
    Write the diagnosis: what's wrong with it.
 2. **In treatment** — the case page gives you the steps: download the photo, fix it in

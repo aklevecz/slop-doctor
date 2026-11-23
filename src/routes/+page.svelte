@@ -37,21 +37,17 @@
 
 <main>
 	<aside>
-		<div class="masthead">
-			<h1>Slop, spotted in the wild</h1>
-			<p>Every mark on the map is a case: found, diagnosed, treated and written up.</p>
-		</div>
+		<h1 class="sr-only">Cases</h1>
 
 		<div class="filters" role="group" aria-label="Filter cases by status">
 			<button aria-pressed={filter === null} onclick={() => (filter = null)}>
-				<span class="name">All cases</span>
+				<span class="name">All</span>
 				<span class="count">{data.cases.length}</span>
 			</button>
 			{#each STATUSES as s}
 				<button
 					class="s-{s.id}"
 					aria-pressed={filter === s.id}
-					title={s.blurb}
 					onclick={() => (filter = filter === s.id ? null : s.id)}
 				>
 					<span class="name">{@html shapeSvg(s.id)}{s.label}</span>
@@ -75,14 +71,11 @@
 								<div class="noimg"></div>
 							{/if}
 							<div class="text">
-								<div class="top">
-									<span class="index">{caseNo(c.id)}</span>
+								<h2><span class="no">{caseNo(c.id)}</span> {c.title}</h2>
+								<div class="meta">
 									<span class="badge s-{c.status}">{statusLabel(c.status)}</span>
+									<span class="label">{kindLabel(c.kind)} · {formatDate(c.spotted_on)}</span>
 								</div>
-								<h2>{c.title}</h2>
-								<span class="label meta">
-									{kindLabel(c.kind)} · {formatDate(c.spotted_on)}{c.place ? ` · ${c.place}` : ''}
-								</span>
 							</div>
 						</a>
 						<button
@@ -91,7 +84,7 @@
 							aria-label="Show {c.title} on the map"
 							title="Show on map"
 						>
-							<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+							<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
 								<circle
 									cx="12"
 									cy="12"
@@ -108,18 +101,9 @@
 			</ul>
 		{:else}
 			<div class="empty">
-				{#if data.cases.length}
-					<p class="label">No cases with that status.</p>
-				{:else}
-					<h2>No cases on file</h2>
-					<p>
-						{#if data.admin}
-							Spot some slop, take a photo, and admit the first case.
-						{:else}
-							Sign in to admit the first case.
-						{/if}
-					</p>
-					<a class="btn" href={data.admin ? '/admit' : '/login?next=/admit'}>Admit a case</a>
+				<p class="label">{data.cases.length ? 'No cases with that status' : 'No cases yet'}</p>
+				{#if !data.cases.length}
+					<a class="btn" href={data.admin ? '/admit' : '/login?next=/admit'}>New case</a>
 				{/if}
 			</div>
 		{/if}
@@ -133,7 +117,7 @@
 <style>
 	main {
 		display: grid;
-		grid-template-columns: 420px 1fr;
+		grid-template-columns: 360px 1fr;
 		height: calc(100dvh - var(--header-h));
 	}
 	aside {
@@ -145,26 +129,11 @@
 		/* Keep Leaflet's stacking inside the map so it never covers the page chrome. */
 		isolation: isolate;
 	}
-	.masthead {
-		padding: 28px 16px 24px;
-		display: grid;
-		gap: 14px;
-	}
-	h1 {
-		font-size: clamp(40px, 4.4vw, 56px);
-		letter-spacing: -0.03em;
-	}
-	.masthead p {
-		font-size: 16px;
-		line-height: 1.4;
-		max-width: 24em;
-	}
 
 	/* 2x2 block of filter cells sharing their rules */
 	.filters {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
-		border-top: var(--rule);
 		border-bottom: var(--rule);
 	}
 	.filters button {
@@ -172,14 +141,14 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 8px;
+		height: 40px;
 		font: inherit;
-		padding: 12px 16px;
+		padding: 0 var(--gutter);
 		border: none;
 		border-radius: 0;
 		background: var(--bg);
 		color: var(--ink);
 		cursor: pointer;
-		text-align: left;
 	}
 	.filters button:nth-child(odd) {
 		border-right: var(--rule);
@@ -190,17 +159,20 @@
 	.filters .name {
 		display: flex;
 		align-items: center;
-		gap: 8px;
-		font-size: 12px;
+		gap: 7px;
+		font-size: 11px;
 		font-weight: 700;
 		letter-spacing: 0.08em;
 		text-transform: uppercase;
 	}
+	.filters .name :global(.shape) {
+		width: 11px;
+		height: 11px;
+	}
 	.filters .count {
-		font-size: 22px;
+		font-size: 13px;
 		font-weight: 900;
-		line-height: 1;
-		letter-spacing: -0.03em;
+		font-variant-numeric: tabular-nums;
 	}
 	.filters button:hover,
 	.filters button[aria-pressed='true'] {
@@ -229,16 +201,17 @@
 	li a {
 		flex: 1;
 		min-width: 0;
-		display: flex;
-		gap: 14px;
-		padding: 16px 0 16px 16px;
+		display: grid;
+		grid-template-columns: 52px minmax(0, 1fr);
+		gap: 12px;
+		align-items: center;
+		padding: 12px 12px 12px var(--gutter);
 		text-decoration: none;
 	}
 	li img,
 	.noimg {
-		width: 84px;
-		height: 84px;
-		flex: none;
+		width: 52px;
+		height: 52px;
 		object-fit: cover;
 		border: var(--rule);
 		background: #e9e9e9;
@@ -247,38 +220,34 @@
 		min-width: 0;
 		display: grid;
 		gap: 6px;
-		align-content: start;
-	}
-	.top {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-	}
-	.index {
-		font-size: 22px;
-		font-weight: 900;
-		line-height: 1;
-		letter-spacing: -0.03em;
 	}
 	li h2 {
-		font-size: 19px;
-		line-height: 1;
+		font-size: 13px;
+		line-height: 1.2;
+	}
+	.no {
+		color: var(--muted);
+		font-variant-numeric: tabular-nums;
 	}
 	li.active h2,
 	li a:hover h2 {
 		text-decoration: underline;
-		text-decoration-thickness: 2px;
-		text-underline-offset: 3px;
+		text-underline-offset: 2px;
 	}
 	.meta {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		min-width: 0;
+	}
+	.meta .label {
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		font-size: 11px;
 	}
 	.locate {
 		flex: none;
-		width: 52px;
+		width: 40px;
 		border: none;
 		border-left: var(--rule);
 		border-radius: 0;
@@ -296,13 +265,10 @@
 		outline-offset: -3px;
 	}
 	.empty {
-		padding: 28px 16px;
+		padding: 16px var(--gutter);
 		display: grid;
 		gap: 12px;
 		justify-items: start;
-	}
-	.empty h2 {
-		font-size: 26px;
 	}
 
 	@media (max-width: 800px) {

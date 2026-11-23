@@ -55,8 +55,8 @@
 				icon: L.divIcon({
 					className: 'sd-pin s-spotted',
 					html: shapeSvg('spotted'),
-					iconSize: [28, 28],
-					iconAnchor: [14, 14]
+					iconSize: [22, 22],
+					iconAnchor: [11, 11]
 				})
 			}).addTo(map);
 			marker.on('dragend', () => {
@@ -77,7 +77,8 @@
 <style>
 	.picker {
 		width: 100%;
-		height: 340px;
+		height: 100%;
+		min-height: 320px;
 		border: var(--rule);
 		cursor: crosshair;
 		isolation: isolate;

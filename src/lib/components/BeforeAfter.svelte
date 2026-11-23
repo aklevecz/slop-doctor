@@ -23,12 +23,10 @@
 				aria-label="Slide to compare before and after"
 			/>
 		</div>
-		<figcaption class="label">Drag to compare before and after</figcaption>
 	</figure>
 {:else if before}
 	<figure class="single">
 		<img src={before} alt="The slop as spotted: {alt}" />
-		<figcaption class="label">As spotted</figcaption>
 	</figure>
 {:else}
 	<div class="none label">No photo on file</div>
@@ -76,27 +74,27 @@
 		top: 50%;
 		left: 50%;
 		translate: -50% -50%;
-		width: 40px;
-		height: 40px;
+		width: 32px;
+		height: 32px;
 		background: var(--ink);
 		color: var(--bg);
 		border: 2px solid var(--bg);
 		display: grid;
 		place-items: center;
-		font-size: 16px;
+		font-size: 14px;
 		font-weight: 700;
 	}
 	.tag {
 		position: absolute;
 		top: 0;
-		font-size: 11px;
+		font-size: 10px;
 		font-weight: 700;
-		letter-spacing: 0.1em;
+		letter-spacing: 0.08em;
 		text-transform: uppercase;
 		line-height: 1;
 		background: var(--ink);
 		color: var(--bg);
-		padding: 8px 10px;
+		padding: 6px 8px;
 		pointer-events: none;
 	}
 	.tag.left {
@@ -124,7 +122,7 @@
 	}
 	.none {
 		border: var(--rule);
-		padding: 64px 16px;
+		padding: 48px 16px;
 		text-align: center;
 	}
 </style>

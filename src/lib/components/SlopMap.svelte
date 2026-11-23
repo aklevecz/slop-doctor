@@ -62,13 +62,10 @@
 		body.className = 'sd-popup-body';
 		const badge = document.createElement('span');
 		badge.className = `badge s-${c.status}`;
-		badge.textContent = `${caseNo(c.id)} · ${statusLabel(c.status)}`;
+		badge.textContent = statusLabel(c.status);
 		const title = document.createElement('strong');
-		title.textContent = c.title;
-		const open = document.createElement('span');
-		open.className = 'sd-popup-open';
-		open.textContent = 'Open case file →';
-		for (const node of [badge, title, open]) body.appendChild(node);
+		title.textContent = `${caseNo(c.id)} ${c.title}`;
+		for (const node of [badge, title]) body.appendChild(node);
 		a.appendChild(body);
 		return a;
 	}
@@ -85,13 +82,13 @@
 				icon: L.divIcon({
 					className: `sd-pin s-${c.status}`,
 					html: shapeSvg(c.status),
-					iconSize: [28, 28],
-					iconAnchor: [14, 14],
-					popupAnchor: [0, -18]
+					iconSize: [22, 22],
+					iconAnchor: [11, 11],
+					popupAnchor: [0, -14]
 				})
 			});
 			if (popups) {
-				marker.bindPopup(() => popupNode(c), { closeButton: false, maxWidth: 230 });
+				marker.bindPopup(() => popupNode(c), { closeButton: false, maxWidth: 200 });
 				marker.on('popupopen', () => (activeId = c.id));
 				marker.on('popupclose', () => {
 					if (activeId === c.id) activeId = null;
