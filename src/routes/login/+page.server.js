@@ -1,11 +1,11 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { adminConfigured, safeNext, signIn } from '$lib/server/auth.js';
+import { adminConfigured, safeNext, signIn } from '#lib/server/auth.js';
 
 /** @type {import('./$types').PageServerLoad} */
-export function load({ locals, url, platform }) {
+export function load({ locals, url }) {
 	const next = safeNext(url.searchParams.get('next'));
 	if (locals.admin) redirect(303, next);
-	return { next, configured: adminConfigured(platform) };
+	return { next, configured: adminConfigured() };
 }
 
 /** @type {import('./$types').Actions} */

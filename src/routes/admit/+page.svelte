@@ -1,5 +1,5 @@
 <script>
-	import CaseForm from '$lib/components/CaseForm.svelte';
+	import CaseForm from '#lib/components/CaseForm.svelte';
 
 	let { form } = $props();
 </script>

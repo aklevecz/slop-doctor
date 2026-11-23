@@ -1,12 +1,12 @@
 <script>
-	import { page } from '$app/stores';
+	import { page } from '$app/state';
 </script>
 
-<svelte:head><title>{$page.status} · Slop Doctor</title></svelte:head>
+<svelte:head><title>{page.status} · Slop Doctor</title></svelte:head>
 
 <main>
-	<h1>{$page.status} · {$page.status === 404 ? 'Not found' : 'Something went wrong'}</h1>
-	<p>{$page.error?.message}</p>
+	<h1>{page.status} · {page.status === 404 ? 'Not found' : 'Something went wrong'}</h1>
+	<p>{page.error?.message}</p>
 	<a class="btn" href="/">Back to the map</a>
 </main>
 

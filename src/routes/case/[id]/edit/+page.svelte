@@ -1,7 +1,7 @@
 <script>
 	import { enhance } from '$app/forms';
-	import CaseForm from '$lib/components/CaseForm.svelte';
-	import { caseNo } from '$lib/meta.js';
+	import CaseForm from '#lib/components/CaseForm.svelte';
+	import { caseNo } from '#lib/meta.js';
 
 	let { data, form } = $props();
 </script>

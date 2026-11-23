@@ -13,6 +13,12 @@
 	--header-h: 48px;
 	--font: 'Work Sans', 'Helvetica Neue', Arial, sans-serif;
 }
+/* The narrowest phones: a tighter gutter so the header's buttons still fit. */
+@media (max-width: 380px) {
+	:root {
+		--gutter: 12px;
+	}
+}
 
 * {
 	box-sizing: border-box;
@@ -115,8 +121,7 @@ img {
 	background: var(--red);
 }
 .btn:disabled {
-	opacity: 0.5;
-	cursor: not-allowed;
+	cursor: progress;
 }
 
 :focus-visible {
@@ -244,25 +249,32 @@ input[type='file']::file-selector-button:hover {
 .leaflet-tile-pane {
 	filter: grayscale(1) contrast(1.08);
 }
-.leaflet-bar {
+/* !important because Leaflet's own stylesheet can load after this one. */
+.leaflet-container .leaflet-bar {
 	border: var(--rule) !important;
 	border-radius: 0 !important;
 	box-shadow: none !important;
 }
-.leaflet-bar a,
-.leaflet-bar a:first-child,
-.leaflet-bar a:last-child {
-	border-radius: 0;
-	color: var(--ink);
-	border-bottom: var(--rule);
+.leaflet-container .leaflet-bar a {
+	border-radius: 0 !important;
+	color: var(--ink) !important;
+	background: var(--bg) !important;
+	border-bottom: var(--rule) !important;
 	font-weight: 900;
 }
-.leaflet-bar a:last-child {
-	border-bottom: none;
+.leaflet-container .leaflet-bar a:last-child {
+	border-bottom: none !important;
 }
-.leaflet-bar a:hover {
-	background: var(--ink);
-	color: var(--bg);
+.leaflet-container .leaflet-bar a:hover {
+	background: var(--ink) !important;
+	color: var(--bg) !important;
+}
+/* At the zoom limit the button stays black on white; it just stops responding. */
+.leaflet-container .leaflet-bar a.leaflet-disabled,
+.leaflet-container .leaflet-bar a.leaflet-disabled:hover {
+	background: var(--bg) !important;
+	color: var(--ink) !important;
+	cursor: not-allowed;
 }
 .leaflet-container .leaflet-control-attribution {
 	font-size: 10px;

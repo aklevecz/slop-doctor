@@ -23,11 +23,16 @@ edit or delete cases.
 
 ## Stack
 
-- **SvelteKit** (Svelte 5) + `@sveltejs/adapter-cloudflare` → Cloudflare **Worker with Static Assets**
+- **SvelteKit 3** (Svelte 5, Vite 8) + `@sveltejs/adapter-cloudflare` → Cloudflare **Worker with
+  Static Assets**. Needs Node 22.17 or newer. The rest of this repo is still on SvelteKit 2, so a
+  few things differ here: config lives in `vite.config.js` (there is no `svelte.config.js`),
+  shared code is imported as `#lib/...`, and bindings come from
+  `import { env } from 'cloudflare:workers'` rather than `event.platform`.
 - **Leaflet** + OpenStreetMap tiles for the map (no API key; change `TILE_URL` in
   `src/lib/meta.js` to use another tile provider)
 - **D1** (SQLite) — the case records
-- **R2** — the before/after photos, served through `/img/...`
+- **R2** — the before/after photos, served through `/img/...`. They are cached by browsers but
+  not by Cloudflare's shared cache, so a deleted photo stops being served straight away.
 - Photos are resized to 2000px JPEGs in the browser before upload, which also strips their
   EXIF data. The only location stored is the pin you chose.
 
@@ -58,7 +63,7 @@ cp .dev.vars.example .dev.vars
 
 ```sh
 npm run dev            # Vite dev server with local D1 + R2 (stored under .wrangler/)
-npm run preview        # = wrangler dev, the real Worker runtime; run `npm run build` first
+npm run preview        # builds, then `wrangler dev`: the production build in the real Worker runtime
 npm run check          # type-check
 ```
 
@@ -69,6 +74,9 @@ Local development never touches the deployed database or bucket.
 ```sh
 npm run deploy         # builds, then `wrangler deploy` → Cloudflare Worker
 ```
+
+The build copies `wrangler.jsonc` into its output, so put the real `database_id` in before
+deploying.
 
 ## Layout
 

@@ -10,11 +10,11 @@ export const TILE_ATTRIBUTION =
 
 /** @typedef {'spotted' | 'treating' | 'cured'} Status */
 
-/** @type {{ id: Status, label: string, blurb: string }[]} */
+/** @type {{ id: Status, label: string }[]} */
 export const STATUSES = [
-	{ id: 'spotted', label: 'Spotted', blurb: 'Identified, not yet treated' },
-	{ id: 'treating', label: 'In treatment', blurb: 'A fix is in progress' },
-	{ id: 'cured', label: 'Cured', blurb: 'Fixed and documented' }
+	{ id: 'spotted', label: 'Spotted' },
+	{ id: 'treating', label: 'In treatment' },
+	{ id: 'cured', label: 'Cured' }
 ];
 
 export const KINDS = [

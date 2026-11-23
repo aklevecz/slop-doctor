@@ -31,7 +31,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 16px;
+		gap: 8px;
 		padding: 0 var(--gutter);
 		border-bottom: var(--rule);
 	}

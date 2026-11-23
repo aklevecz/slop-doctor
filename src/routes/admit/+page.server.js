@@ -1,5 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { bindings, putImage, readCaseForm, readImage } from '$lib/server/cases.js';
+import { bindings, putImage, readCaseForm, readImage } from '#lib/server/cases.js';
 
 /** @type {import('./$types').PageServerLoad} */
 export function load({ locals }) {
@@ -8,9 +8,9 @@ export function load({ locals }) {
 
 /** @type {import('./$types').Actions} */
 export const actions = {
-	default: async ({ request, locals, platform }) => {
-		if (!locals.admin) return fail(401, { errors: { title: 'Sign in again to admit a case.' } });
-		const env = bindings(platform);
+	default: async ({ request, locals }) => {
+		if (!locals.admin) return fail(401, { errors: { form: 'Sign in again to save.' } });
+		const env = bindings();
 		const fd = await request.formData();
 		const { values, errors } = readCaseForm(fd);
 
@@ -41,8 +41,15 @@ export const actions = {
 			.first();
 		const id = Number(row?.id);
 
-		const key = await putImage(env.IMAGES, id, 'before', before);
-		await env.DB.prepare(`UPDATE cases SET before_key = ? WHERE id = ?`).bind(key, id).run();
+		try {
+			const key = await putImage(env.IMAGES, id, 'before', before);
+			await env.DB.prepare(`UPDATE cases SET before_key = ? WHERE id = ?`).bind(key, id).run();
+		} catch (err) {
+			// Don't leave a case on the map with no photo behind it.
+			console.error('Photo upload failed', err);
+			await env.DB.prepare(`DELETE FROM cases WHERE id = ?`).bind(id).run();
+			return fail(500, { errors: { form: 'The photo couldn’t be saved. Try again.' }, values });
+		}
 
 		redirect(303, `/case/${id}`);
 	}

@@ -1,5 +1,5 @@
 <script>
-	import SlopMap from '$lib/components/SlopMap.svelte';
+	import SlopMap from '#lib/components/SlopMap.svelte';
 	import {
 		STATUSES,
 		caseNo,
@@ -8,7 +8,7 @@
 		kindLabel,
 		shapeSvg,
 		statusLabel
-	} from '$lib/meta.js';
+	} from '#lib/meta.js';
 
 	let { data } = $props();
 

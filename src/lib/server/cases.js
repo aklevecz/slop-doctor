@@ -1,18 +1,23 @@
+import { env } from 'cloudflare:workers';
 import { error } from '@sveltejs/kit';
-import { KINDS, STATUSES } from '$lib/meta.js';
+import { KINDS, STATUSES } from '#lib/meta.js';
 
-/** @typedef {import('$lib/meta.js').Case} Case */
+/** @typedef {import('#lib/meta.js').Case} Case */
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
-const YMD = /^\d{4}-\d{2}-\d{2}$/;
+
+/** True for a real calendar date written YYYY-MM-DD (so not 2026-02-31). @param {string} s */
+function isDate(s) {
+	if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+	const d = new Date(`${s}T00:00:00Z`);
+	return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === s;
+}
 
 /**
  * The Worker bindings, or a clear 503 when the app is run without them.
- * @param {App.Platform | undefined} platform
  */
-export function bindings(platform) {
-	const env = platform?.env;
-	if (!env?.DB || !env?.IMAGES) {
+export function bindings() {
+	if (!env.DB || !env.IMAGES) {
 		error(503, 'Storage is not available. Check the D1 and R2 bindings in wrangler.jsonc.');
 	}
 	return env;
@@ -28,8 +33,8 @@ export async function listCases(db) {
 
 /** @param {D1Database} db @param {string} idParam @returns {Promise<Case>} */
 export async function getCase(db, idParam) {
+	if (!/^[1-9]\d{0,8}$/.test(idParam)) error(404, 'No such case');
 	const id = Number(idParam);
-	if (!Number.isInteger(id) || id < 1) error(404, 'No such case');
 	const row = await db.prepare(`SELECT * FROM cases WHERE id = ?`).bind(id).first();
 	if (!row) error(404, 'No such case');
 	return /** @type {Case} */ (/** @type {unknown} */ (row));
@@ -67,10 +72,10 @@ export function readCaseForm(fd) {
 	const located = !errors.location;
 
 	const spotted_on = str('spotted_on', 10);
-	if (!YMD.test(spotted_on)) errors.spotted_on = 'Pick the date it was spotted.';
+	if (!isDate(spotted_on)) errors.spotted_on = 'Pick the date it was spotted.';
 
 	const treatedRaw = str('treated_on', 10);
-	const treated_on = YMD.test(treatedRaw) ? treatedRaw : null;
+	const treated_on = isDate(treatedRaw) ? treatedRaw : null;
 
 	const kindRaw = str('kind', 32);
 	const kind = KINDS.some((k) => k.id === kindRaw) ? kindRaw : 'other';

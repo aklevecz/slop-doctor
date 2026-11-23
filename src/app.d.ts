@@ -10,14 +10,14 @@ declare global {
 		}
 		// interface PageData {}
 		// interface PageState {}
-		interface Platform {
-			env: {
-				DB: D1Database;
-				IMAGES: R2Bucket;
-				ADMIN_KEY?: string;
-			};
-			cf: CfProperties;
-			ctx: ExecutionContext;
+	}
+
+	/** The bindings from wrangler.jsonc, read with `import { env } from 'cloudflare:workers'`. */
+	namespace Cloudflare {
+		interface Env {
+			DB: D1Database;
+			IMAGES: R2Bucket;
+			ADMIN_KEY?: string;
 		}
 	}
 }

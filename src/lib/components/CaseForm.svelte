@@ -2,13 +2,13 @@
 	import { enhance } from '$app/forms';
 	import { onDestroy, untrack } from 'svelte';
 	import PinPicker from './PinPicker.svelte';
-	import { readExif } from '$lib/exif.js';
-	import { downscale } from '$lib/image.js';
-	import { KINDS, REPARE_URL, STATUSES, imageUrl, today } from '$lib/meta.js';
+	import { readExif } from '#lib/exif.js';
+	import { downscale } from '#lib/image.js';
+	import { KINDS, REPARE_URL, STATUSES, imageUrl, today } from '#lib/meta.js';
 
 	/**
 	 * @type {{
-	 *   existing?: import('$lib/meta.js').Case | null,
+	 *   existing?: import('#lib/meta.js').Case | null,
 	 *   form?: { errors?: Record<string, string>, values?: Record<string, any> } | null,
 	 *   action?: string
 	 * }}
@@ -240,6 +240,8 @@
 			</section>
 		</div>
 	</div>
+
+	{#if errors.form}<p class="error" role="alert">{errors.form}</p>{/if}
 
 	<div class="actions">
 		<button class="btn" disabled={submitting}>{submitting ? 'Saving…' : 'Save'}</button>

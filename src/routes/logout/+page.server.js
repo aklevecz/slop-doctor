@@ -1,5 +1,5 @@
 import { redirect } from '@sveltejs/kit';
-import { signOut } from '$lib/server/auth.js';
+import { signOut } from '#lib/server/auth.js';
 
 export function load() {
 	redirect(303, '/');

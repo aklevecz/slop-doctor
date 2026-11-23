@@ -8,10 +8,10 @@
 		imageUrl,
 		shapeSvg,
 		statusLabel
-	} from '$lib/meta.js';
+	} from '#lib/meta.js';
 
 	/**
-	 * @type {{ cases: import('$lib/meta.js').Case[], activeId?: number | null, popups?: boolean, singleZoom?: number }}
+	 * @type {{ cases: import('#lib/meta.js').Case[], activeId?: number | null, popups?: boolean, singleZoom?: number }}
 	 */
 	let { cases, activeId = $bindable(null), popups = true, singleZoom = 15 } = $props();
 
@@ -45,7 +45,7 @@
 		};
 	});
 
-	/** Popup content is built as DOM nodes so case text is never parsed as HTML. @param {import('$lib/meta.js').Case} c */
+	/** Popup content is built as DOM nodes so case text is never parsed as HTML. @param {import('#lib/meta.js').Case} c */
 	function popupNode(c) {
 		const a = document.createElement('a');
 		a.className = 'sd-popup';
@@ -122,7 +122,7 @@
 	}
 </script>
 
-<div class="map" bind:this={el} aria-label="Map of slop cases"></div>
+<div class="map" bind:this={el} role="region" aria-label="Map of slop cases"></div>
 
 <style>
 	.map {

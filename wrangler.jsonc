@@ -1,14 +1,13 @@
 {
 	// Cloudflare Workers config (NOT Pages).
 	// `wrangler deploy` ships the SvelteKit app as a Worker with Static Assets.
+	// The adapter sets the Worker entry and the assets directory at build time.
 	"$schema": "node_modules/wrangler/config-schema.json",
 	"name": "slop-doctor",
-	"main": ".svelte-kit/cloudflare/_worker.js",
 	"compatibility_date": "2025-01-01",
 	"compatibility_flags": ["nodejs_compat"],
 	"assets": {
-		"binding": "ASSETS",
-		"directory": ".svelte-kit/cloudflare"
+		"binding": "ASSETS"
 	},
 	// D1: the case records.
 	// Create with: wrangler d1 create slop_doctor  → paste the returned database_id below.

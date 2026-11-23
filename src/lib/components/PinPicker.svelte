@@ -1,7 +1,7 @@
 <script>
 	import 'leaflet/dist/leaflet.css';
 	import { onMount } from 'svelte';
-	import { TILE_ATTRIBUTION, TILE_URL, shapeSvg } from '$lib/meta.js';
+	import { TILE_ATTRIBUTION, TILE_URL, shapeSvg } from '#lib/meta.js';
 
 	/** @type {{ lat: number | null, lng: number | null }} */
 	let { lat = $bindable(null), lng = $bindable(null) } = $props();
@@ -72,10 +72,11 @@
 	});
 </script>
 
-<div class="picker" bind:this={el} aria-label="Map: click to place the pin"></div>
+<div class="picker" bind:this={el} role="region" aria-label="Map: click to place the pin"></div>
 
 <style>
-	.picker {
+	/* Named twice to outrank Leaflet's own grab cursor on the same element. */
+	.picker.picker {
 		width: 100%;
 		height: 100%;
 		min-height: 320px;

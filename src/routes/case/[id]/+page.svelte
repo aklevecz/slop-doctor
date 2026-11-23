@@ -1,7 +1,7 @@
 <script>
-	import BeforeAfter from '$lib/components/BeforeAfter.svelte';
-	import SlopMap from '$lib/components/SlopMap.svelte';
-	import { REPARE_URL, caseNo, formatDate, imageUrl, kindLabel, statusLabel } from '$lib/meta.js';
+	import BeforeAfter from '#lib/components/BeforeAfter.svelte';
+	import SlopMap from '#lib/components/SlopMap.svelte';
+	import { REPARE_URL, caseNo, formatDate, imageUrl, kindLabel, statusLabel } from '#lib/meta.js';
 
 	let { data } = $props();
 	let c = $derived(data.c);

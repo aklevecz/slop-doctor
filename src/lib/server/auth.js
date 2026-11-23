@@ -1,6 +1,8 @@
 // Single-owner auth: one ADMIN_KEY secret, exchanged on /login for a session cookie.
 // The cookie holds a hash derived from the key, never the key itself.
 
+import { env } from 'cloudflare:workers';
+
 const COOKIE = 'sd_session';
 const MAX_AGE = 60 * 60 * 24 * 30;
 
@@ -19,20 +21,18 @@ function same(a, b) {
 	return diff === 0;
 }
 
-/** @param {App.Platform | undefined} platform */
-function adminKey(platform) {
-	const key = platform?.env?.ADMIN_KEY;
+function adminKey() {
+	const key = env.ADMIN_KEY;
 	return typeof key === 'string' && key.length > 0 ? key : null;
 }
 
-/** @param {App.Platform | undefined} platform */
-export function adminConfigured(platform) {
-	return adminKey(platform) !== null;
+export function adminConfigured() {
+	return adminKey() !== null;
 }
 
 /** @param {import('@sveltejs/kit').RequestEvent} event */
 export async function isAdmin(event) {
-	const key = adminKey(event.platform);
+	const key = adminKey();
 	const cookie = event.cookies.get(COOKIE);
 	if (!key || !cookie) return false;
 	return same(cookie, await sessionToken(key));
@@ -44,7 +44,7 @@ export async function isAdmin(event) {
  * @param {string} attempt
  */
 export async function signIn(event, attempt) {
-	const key = adminKey(event.platform);
+	const key = adminKey();
 	if (!key) return false;
 	// Compare hashes so the check doesn't leak the key's length.
 	const [expected, given] = await Promise.all([sessionToken(key), sessionToken(attempt)]);
