@@ -10,7 +10,7 @@
 
 <main>
 	<div class="head">
-		<h1>Edit case <span class="no">{caseNo(data.c.id)}</span></h1>
+		<h1>Edit case {caseNo(data.c.id)}</h1>
 		<form
 			method="POST"
 			action="?/delete"
@@ -37,8 +37,5 @@
 		justify-content: space-between;
 		gap: 16px;
 		flex-wrap: wrap;
-	}
-	.no {
-		color: var(--muted);
 	}
 </style>

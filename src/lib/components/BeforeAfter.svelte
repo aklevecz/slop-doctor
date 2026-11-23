@@ -89,7 +89,6 @@
 		top: 0;
 		font-size: 10px;
 		font-weight: 700;
-		letter-spacing: 0.08em;
 		text-transform: uppercase;
 		line-height: 1;
 		background: var(--ink);

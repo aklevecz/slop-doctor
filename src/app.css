@@ -4,7 +4,6 @@
 :root {
 	--bg: #ffffff;
 	--ink: #000000;
-	--muted: #6b6b6b;
 	--red: #ff4136;
 	--yellow: #ffc72c;
 	--green: #2ecc40;
@@ -65,10 +64,8 @@ img {
 .label {
 	font-size: 11px;
 	font-weight: 700;
-	letter-spacing: 0.08em;
 	text-transform: uppercase;
 	line-height: 1.3;
-	color: var(--muted);
 }
 
 .sr-only {
@@ -87,7 +84,6 @@ img {
 	font: inherit;
 	font-size: 11px;
 	font-weight: 700;
-	letter-spacing: 0.08em;
 	text-transform: uppercase;
 	line-height: 1.2;
 	padding: 8px 12px;
@@ -159,7 +155,6 @@ input[type='file']::file-selector-button {
 	font: inherit;
 	font-size: 11px;
 	font-weight: 700;
-	letter-spacing: 0.08em;
 	text-transform: uppercase;
 	padding: 8px 12px;
 	margin-right: 10px;
@@ -200,7 +195,6 @@ input[type='file']::file-selector-button:hover {
 	gap: 5px;
 	font-size: 10px;
 	font-weight: 700;
-	letter-spacing: 0.08em;
 	text-transform: uppercase;
 	line-height: 1;
 	padding: 4px 6px;
@@ -272,6 +266,7 @@ input[type='file']::file-selector-button:hover {
 }
 .leaflet-container .leaflet-control-attribution {
 	font-size: 10px;
+	color: var(--ink);
 	background: rgb(255 255 255 / 0.85);
 }
 .leaflet-container .leaflet-control-attribution a {

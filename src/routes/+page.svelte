@@ -71,7 +71,7 @@
 								<div class="noimg"></div>
 							{/if}
 							<div class="text">
-								<h2><span class="no">{caseNo(c.id)}</span> {c.title}</h2>
+								<h2>{caseNo(c.id)} {c.title}</h2>
 								<div class="meta">
 									<span class="badge s-{c.status}">{statusLabel(c.status)}</span>
 									<span class="label">{kindLabel(c.kind)} · {formatDate(c.spotted_on)}</span>
@@ -162,7 +162,6 @@
 		gap: 7px;
 		font-size: 11px;
 		font-weight: 700;
-		letter-spacing: 0.08em;
 		text-transform: uppercase;
 	}
 	.filters .name :global(.shape) {
@@ -224,10 +223,6 @@
 	li h2 {
 		font-size: 13px;
 		line-height: 1.2;
-	}
-	.no {
-		color: var(--muted);
-		font-variant-numeric: tabular-nums;
 	}
 	li.active h2,
 	li a:hover h2 {

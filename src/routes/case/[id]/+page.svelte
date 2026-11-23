@@ -20,7 +20,7 @@
 <main>
 	<header>
 		<div class="head">
-			<h1><span class="no">{caseNo(c.id)}</span> {c.title}</h1>
+			<h1>{caseNo(c.id)} {c.title}</h1>
 			{#if data.admin}
 				<a class="btn ghost" href="/case/{c.id}/edit">Edit</a>
 			{/if}
@@ -42,7 +42,7 @@
 				{#if c.diagnosis}
 					<p class="prose">{c.diagnosis}</p>
 				{:else}
-					<p class="none">—</p>
+					<p>—</p>
 				{/if}
 			</section>
 
@@ -53,7 +53,7 @@
 				{#if c.treatment}
 					<p class="prose">{c.treatment}</p>
 				{:else if !(data.admin && !after)}
-					<p class="none">—</p>
+					<p>—</p>
 				{/if}
 
 				{#if data.admin && !after}
@@ -103,9 +103,6 @@
 		justify-content: space-between;
 		gap: 16px;
 	}
-	.no {
-		color: var(--muted);
-	}
 	.meta {
 		display: flex;
 		align-items: center;
@@ -131,15 +128,9 @@
 		border-top: none;
 		padding-top: 0;
 	}
-	h2.label {
-		letter-spacing: 0.08em;
-	}
 	.prose {
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
-	}
-	.none {
-		color: var(--muted);
 	}
 	.rx {
 		display: flex;
