@@ -1,7 +1,15 @@
 <script>
 	import BeforeAfter from '$lib/components/BeforeAfter.svelte';
 	import SlopMap from '$lib/components/SlopMap.svelte';
-	import { REPARE_URL, caseNo, formatDate, imageUrl, kindLabel, statusLabel } from '$lib/meta.js';
+	import {
+		REPARE_URL,
+		caseNo,
+		formatDate,
+		imageUrl,
+		kindLabel,
+		shapeSvg,
+		statusLabel
+	} from '$lib/meta.js';
 
 	let { data } = $props();
 	let c = $derived(data.c);
@@ -18,20 +26,21 @@
 </svelte:head>
 
 <main>
-	<a class="back" href="/">← All cases</a>
-
 	<header>
-		<div class="topline">
-			<span class="label">Case No. {caseNo(c.id)}</span>
-			<span class="badge s-{c.status}">{statusLabel(c.status)}</span>
+		<div class="bar">
+			<a class="label back" href="/">← All cases</a>
+			{#if data.admin}
+				<a class="btn ghost" href="/case/{c.id}/edit">Edit case</a>
+			{/if}
+		</div>
+		<div class="id">
+			<span class="index">{caseNo(c.id)}</span>
+			<span class="badge s-{c.status}">{@html shapeSvg(c.status)}{statusLabel(c.status)}</span>
 		</div>
 		<h1>{c.title}</h1>
-		<p class="meta">
-			{kindLabel(c.kind)} · spotted {formatDate(c.spotted_on)}{c.place ? ` · ${c.place}` : ''}
+		<p class="label">
+			{kindLabel(c.kind)} · Spotted {formatDate(c.spotted_on)}{c.place ? ` · ${c.place}` : ''}
 		</p>
-		{#if data.admin}
-			<a class="btn ghost edit" href="/case/{c.id}/edit">Edit case</a>
-		{/if}
 	</header>
 
 	<div class="cols">
@@ -41,7 +50,10 @@
 
 		<div class="chart">
 			<section>
-				<h2 class="label">Diagnosis</h2>
+				<div class="sec-head">
+					<span class="n">01</span>
+					<h2>Diagnosis</h2>
+				</div>
 				{#if c.diagnosis}
 					<p class="prose">{c.diagnosis}</p>
 				{:else}
@@ -50,7 +62,10 @@
 			</section>
 
 			<section>
-				<h2 class="label">Treatment</h2>
+				<div class="sec-head">
+					<span class="n">02</span>
+					<h2>Treatment</h2>
+				</div>
 				{#if c.treatment}
 					<p class="prose">{c.treatment}</p>
 				{:else if c.status === 'cured'}
@@ -61,7 +76,7 @@
 					<p class="pending">Not treated yet.</p>
 				{/if}
 				{#if c.treated_on}
-					<p class="meta">Treated {formatDate(c.treated_on)}</p>
+					<p class="label">Treated {formatDate(c.treated_on)}</p>
 				{/if}
 
 				{#if data.admin && !after}
@@ -82,11 +97,14 @@
 			</section>
 
 			<section>
-				<h2 class="label">Location</h2>
+				<div class="sec-head">
+					<span class="n">03</span>
+					<h2>Location</h2>
+				</div>
 				<div class="minimap">
 					<SlopMap cases={[c]} popups={false} singleZoom={16} />
 				</div>
-				<p class="meta">
+				<p class="label">
 					{#if c.place}{c.place} ·
 					{/if}
 					<a href={osm} target="_blank" rel="noopener">
@@ -100,103 +118,126 @@
 
 <style>
 	main {
-		max-width: 68rem;
+		max-width: 1120px;
 		margin: 0 auto;
-		padding: 1.25rem 1rem 4rem;
-	}
-	.back {
-		font-size: 0.85rem;
-		color: var(--muted);
-		text-decoration: none;
-	}
-	.back:hover {
-		color: var(--ink);
+		padding: 0 16px 96px;
 	}
 	header {
-		position: relative;
-		margin: 1rem 0 1.5rem;
-		padding-bottom: 1.25rem;
-		border-bottom: 1px solid var(--line);
+		padding: 24px 0 32px;
+		border-bottom: var(--rule);
+		margin-bottom: 32px;
 		display: grid;
-		gap: 0.4rem;
+		gap: 16px;
 	}
-	.topline {
+	.bar {
 		display: flex;
 		align-items: center;
-		gap: 0.9rem;
-		flex-wrap: wrap;
+		justify-content: space-between;
+		gap: 16px;
+		min-height: 44px;
+	}
+	.back {
+		color: var(--ink);
+		text-decoration: none;
+	}
+	.bar .btn {
+		padding: 9px 14px;
+		font-size: 12px;
+	}
+	.id {
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		margin-top: 8px;
+	}
+	.index {
+		font-size: clamp(40px, 6vw, 72px);
+		font-weight: 900;
+		line-height: 0.85;
+		letter-spacing: -0.04em;
+	}
+	.id .badge {
+		font-size: 13px;
+		padding: 7px 10px;
 	}
 	h1 {
-		font-size: clamp(1.6rem, 4vw, 2.4rem);
-		letter-spacing: -0.02em;
-		overflow-wrap: anywhere;
-	}
-	.meta {
-		font-size: 0.88rem;
-		color: var(--muted);
-	}
-	.edit {
-		justify-self: start;
-		margin-top: 0.5rem;
+		font-size: clamp(40px, 8vw, 104px);
+		letter-spacing: -0.04em;
 	}
 	.cols {
 		display: grid;
-		grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
-		gap: 2rem;
+		grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+		gap: 32px;
 		align-items: start;
 	}
 	.chart {
 		display: grid;
-		gap: 1.5rem;
 	}
 	section {
 		display: grid;
-		gap: 0.5rem;
+		gap: 14px;
+		padding: 20px 0 32px;
+		border-top: var(--rule);
 	}
-	h2.label {
-		font-weight: 400;
+	section:first-child {
+		border-top: none;
+		padding-top: 0;
 	}
 	.prose {
+		font-size: 17px;
+		line-height: 1.5;
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
 	}
 	.pending {
+		font-size: 17px;
 		color: var(--muted);
-		font-style: italic;
 	}
 	.rx {
-		margin: 0.5rem 0 0;
-		padding: 0.9rem 1rem 0.9rem 2.25rem;
-		border: 1px solid var(--line);
-		border-radius: 10px;
-		background: var(--card);
-		display: grid;
-		gap: 0.3rem;
-		font-size: 0.92rem;
+		list-style: none;
+		counter-reset: rx;
+		margin: 6px 0 0;
+		padding: 0;
+		border: var(--rule);
+	}
+	.rx li {
+		counter-increment: rx;
+		display: flex;
+		align-items: center;
+		gap: 14px;
+		padding: 12px 14px;
+		font-size: 13px;
+		font-weight: 700;
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+	}
+	.rx li + li {
+		border-top: var(--rule);
+	}
+	.rx li::before {
+		content: counter(rx);
+		font-size: 22px;
+		font-weight: 900;
+		line-height: 1;
+		letter-spacing: -0.03em;
 	}
 	.rx a {
-		font-weight: 600;
+		text-decoration: none;
+		border-bottom: 1px solid currentColor;
 	}
 	.minimap {
-		height: 220px;
-		border: 1px solid var(--line);
-		border-radius: 10px;
-		overflow: hidden;
+		height: 240px;
+		border: var(--rule);
 		isolation: isolate;
+	}
+	.label a {
+		color: var(--ink);
 	}
 
 	@media (max-width: 820px) {
 		.cols {
 			grid-template-columns: 1fr;
-			gap: 1.5rem;
-		}
-	}
-	@media (min-width: 821px) {
-		.edit {
-			position: absolute;
-			right: 0;
-			top: 0;
-			margin: 0;
+			gap: 32px;
 		}
 	}
 </style>

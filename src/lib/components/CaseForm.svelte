@@ -127,7 +127,10 @@
 	}}
 >
 	<section>
-		<h2><span class="step">1</span> The slop</h2>
+		<div class="sec-head">
+			<span class="n">01</span>
+			<h2>The slop</h2>
+		</div>
 
 		<div class="field">
 			<label class="label" for="before">Photo {editing ? '(replace)' : ''}</label>
@@ -181,10 +184,13 @@
 	</section>
 
 	<section>
-		<h2><span class="step">2</span> Where it is</h2>
+		<div class="sec-head">
+			<span class="n">02</span>
+			<h2>Where it is</h2>
+		</div>
 		<div class="field">
 			<div class="locate">
-				<span class="label">Click the map to drop the pin</span>
+				<span class="label">Click the map to mark the spot</span>
 				<button type="button" class="btn ghost" onclick={useMyLocation} disabled={locating}>
 					{locating ? 'Locating…' : 'Use my location'}
 				</button>
@@ -215,10 +221,13 @@
 
 	{#if editing}
 		<section>
-			<h2><span class="step">3</span> Treatment</h2>
+			<div class="sec-head">
+				<span class="n">03</span>
+				<h2>Treatment</h2>
+			</div>
 			<p class="hint">
-				Fix the photo in <a href={REPARE_URL} target="_blank" rel="noopener">Repare</a>, then file
-				the result here.
+				Fix the photo in <a href={REPARE_URL} target="_blank" rel="noopener">Repare ↗</a>, then
+				file the result here.
 			</p>
 
 			<div class="row">
@@ -270,87 +279,70 @@
 <style>
 	form {
 		display: grid;
-		gap: 1.25rem;
 	}
 	section {
-		background: var(--card);
-		border: 1px solid var(--line);
-		border-radius: 12px;
-		padding: 1.25rem;
+		border-top: var(--rule);
+		padding: 24px 0 40px;
 		display: grid;
-		gap: 1rem;
-	}
-	h2 {
-		font-size: 1.05rem;
-		display: flex;
-		align-items: center;
-		gap: 0.6rem;
-	}
-	.step {
-		font-family: var(--font-mono);
-		font-size: 0.75rem;
-		width: 1.5rem;
-		height: 1.5rem;
-		border-radius: 50%;
-		background: var(--green);
-		color: #fff;
-		display: grid;
-		place-items: center;
+		gap: 20px;
 	}
 	.field {
 		display: grid;
-		gap: 0.35rem;
+		gap: 8px;
 		min-width: 0;
 	}
 	.row {
 		display: grid;
 		grid-template-columns: 1fr 1fr;
-		gap: 1rem;
+		gap: 16px;
 	}
 	.locate {
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		gap: 0.75rem;
+		gap: 12px;
 		flex-wrap: wrap;
 	}
 	.locate .btn {
-		padding: 0.4rem 0.7rem;
-		font-size: 0.8rem;
+		padding: 8px 12px;
+		font-size: 11px;
 	}
 	.preview {
-		max-height: 260px;
+		max-height: 300px;
 		width: auto;
-		border-radius: 8px;
-		border: 1px solid var(--line);
+		border: var(--rule);
+		justify-self: start;
 	}
 	.hint {
-		font-size: 0.85rem;
-		color: var(--muted);
-		min-height: 1.3em;
+		font-size: 15px;
+		min-height: 1.5em;
+	}
+	.hint a {
+		font-weight: 700;
 	}
 	.coords {
-		font-family: var(--font-mono);
-		font-size: 0.8rem;
-		color: var(--ink);
-		margin-right: 0.5rem;
+		font-weight: 900;
+		letter-spacing: -0.01em;
+		margin-right: 8px;
 	}
 	.error {
-		font-size: 0.85rem;
-		color: var(--spotted);
-		font-weight: 600;
+		font-size: 14px;
+		font-weight: 700;
+		padding: 6px 10px;
+		background: var(--red);
+		border: 1px solid var(--ink);
+		justify-self: start;
 	}
 	.actions {
+		border-top: var(--rule);
+		padding-top: 24px;
 		display: flex;
-		gap: 0.6rem;
+		gap: 12px;
 		flex-wrap: wrap;
 	}
 	@media (max-width: 520px) {
 		.row {
 			grid-template-columns: 1fr;
-		}
-		section {
-			padding: 1rem;
 		}
 	}
 </style>

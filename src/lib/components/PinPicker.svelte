@@ -1,7 +1,7 @@
 <script>
 	import 'leaflet/dist/leaflet.css';
 	import { onMount } from 'svelte';
-	import { TILE_ATTRIBUTION, TILE_URL } from '$lib/meta.js';
+	import { TILE_ATTRIBUTION, TILE_URL, shapeSvg } from '$lib/meta.js';
 
 	/** @type {{ lat: number | null, lng: number | null }} */
 	let { lat = $bindable(null), lng = $bindable(null) } = $props();
@@ -54,9 +54,9 @@
 				draggable: true,
 				icon: L.divIcon({
 					className: 'sd-pin s-spotted',
-					html: '<span></span>',
-					iconSize: [26, 26],
-					iconAnchor: [13, 31]
+					html: shapeSvg('spotted'),
+					iconSize: [28, 28],
+					iconAnchor: [14, 14]
 				})
 			}).addTo(map);
 			marker.on('dragend', () => {
@@ -77,9 +77,9 @@
 <style>
 	.picker {
 		width: 100%;
-		height: 320px;
-		border: 1px solid var(--line);
-		border-radius: 8px;
+		height: 340px;
+		border: var(--rule);
 		cursor: crosshair;
+		isolation: isolate;
 	}
 </style>

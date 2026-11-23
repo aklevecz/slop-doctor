@@ -1,6 +1,14 @@
 <script>
 	import SlopMap from '$lib/components/SlopMap.svelte';
-	import { STATUSES, caseNo, formatDate, imageUrl, kindLabel, statusLabel } from '$lib/meta.js';
+	import {
+		STATUSES,
+		caseNo,
+		formatDate,
+		imageUrl,
+		kindLabel,
+		shapeSvg,
+		statusLabel
+	} from '$lib/meta.js';
 
 	let { data } = $props();
 
@@ -29,23 +37,25 @@
 
 <main>
 	<aside>
-		<div class="intro">
+		<div class="masthead">
 			<h1>Slop, spotted in the wild</h1>
-			<p>Every pin is a case: found, diagnosed, treated and written up.</p>
+			<p>Every mark on the map is a case: found, diagnosed, treated and written up.</p>
 		</div>
 
 		<div class="filters" role="group" aria-label="Filter cases by status">
-			<button class="chip" aria-pressed={filter === null} onclick={() => (filter = null)}>
-				All <span>{data.cases.length}</span>
+			<button aria-pressed={filter === null} onclick={() => (filter = null)}>
+				<span class="name">All cases</span>
+				<span class="count">{data.cases.length}</span>
 			</button>
 			{#each STATUSES as s}
 				<button
-					class="chip s-{s.id}"
+					class="s-{s.id}"
 					aria-pressed={filter === s.id}
 					title={s.blurb}
 					onclick={() => (filter = filter === s.id ? null : s.id)}
 				>
-					<i></i>{s.label} <span>{counts[s.id]}</span>
+					<span class="name">{@html shapeSvg(s.id)}{s.label}</span>
+					<span class="count">{counts[s.id]}</span>
 				</button>
 			{/each}
 		</div>
@@ -65,9 +75,12 @@
 								<div class="noimg"></div>
 							{/if}
 							<div class="text">
-								<span class="badge s-{c.status}">No. {caseNo(c.id)} · {statusLabel(c.status)}</span>
-								<strong>{c.title}</strong>
-								<span class="meta">
+								<div class="top">
+									<span class="index">{caseNo(c.id)}</span>
+									<span class="badge s-{c.status}">{statusLabel(c.status)}</span>
+								</div>
+								<h2>{c.title}</h2>
+								<span class="label meta">
 									{kindLabel(c.kind)} · {formatDate(c.spotted_on)}{c.place ? ` · ${c.place}` : ''}
 								</span>
 							</div>
@@ -78,14 +91,16 @@
 							aria-label="Show {c.title} on the map"
 							title="Show on map"
 						>
-							<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-								<path
-									d="M12 22s7-7.1 7-12a7 7 0 1 0-14 0c0 4.9 7 12 7 12z"
+							<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+								<circle
+									cx="12"
+									cy="12"
+									r="7"
 									fill="none"
 									stroke="currentColor"
-									stroke-width="2"
+									stroke-width="2.5"
 								/>
-								<circle cx="12" cy="10" r="2.5" fill="currentColor" />
+								<path d="M12 0v6M12 18v6M0 12h6M18 12h6" stroke="currentColor" stroke-width="2.5" />
 							</svg>
 						</button>
 					</li>
@@ -94,9 +109,9 @@
 		{:else}
 			<div class="empty">
 				{#if data.cases.length}
-					<p>No cases with that status.</p>
+					<p class="label">No cases with that status.</p>
 				{:else}
-					<p><strong>No cases on file yet.</strong></p>
+					<h2>No cases on file</h2>
 					<p>
 						{#if data.admin}
 							Spot some slop, take a photo, and admit the first case.
@@ -118,71 +133,89 @@
 <style>
 	main {
 		display: grid;
-		grid-template-columns: 380px 1fr;
+		grid-template-columns: 420px 1fr;
 		height: calc(100dvh - var(--header-h));
 	}
 	aside {
 		overflow-y: auto;
-		border-right: 1px solid var(--line);
-		background: var(--card);
+		border-right: var(--rule);
 	}
 	.mapwrap {
 		min-width: 0;
 		/* Keep Leaflet's stacking inside the map so it never covers the page chrome. */
 		isolation: isolate;
 	}
-	.intro {
-		padding: 1.25rem 1rem 0.75rem;
+	.masthead {
+		padding: 28px 16px 24px;
 		display: grid;
-		gap: 0.3rem;
+		gap: 14px;
 	}
 	h1 {
-		font-size: 1.35rem;
-		letter-spacing: -0.01em;
+		font-size: clamp(40px, 4.4vw, 56px);
+		letter-spacing: -0.03em;
 	}
-	.intro p {
-		color: var(--muted);
-		font-size: 0.9rem;
+	.masthead p {
+		font-size: 16px;
+		line-height: 1.4;
+		max-width: 24em;
 	}
+
+	/* 2x2 block of filter cells sharing their rules */
 	.filters {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.4rem;
-		padding: 0.25rem 1rem 0.9rem;
-		border-bottom: 1px solid var(--line);
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		border-top: var(--rule);
+		border-bottom: var(--rule);
 	}
-	.chip {
-		display: inline-flex;
+	.filters button {
+		display: flex;
 		align-items: center;
-		gap: 0.35rem;
+		justify-content: space-between;
+		gap: 8px;
 		font: inherit;
-		font-size: 0.8rem;
-		padding: 0.3rem 0.6rem;
-		border-radius: 999px;
-		border: 1px solid var(--line);
-		background: #fff;
+		padding: 12px 16px;
+		border: none;
+		border-radius: 0;
+		background: var(--bg);
 		color: var(--ink);
 		cursor: pointer;
+		text-align: left;
 	}
-	.chip i {
-		width: 0.55rem;
-		height: 0.55rem;
-		border-radius: 50%;
-		background: var(--status);
+	.filters button:nth-child(odd) {
+		border-right: var(--rule);
 	}
-	.chip span {
-		font-family: var(--font-mono);
-		font-size: 0.72rem;
-		color: var(--muted);
+	.filters button:nth-child(-n + 2) {
+		border-bottom: var(--rule);
 	}
-	.chip[aria-pressed='true'] {
+	.filters .name {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		font-size: 12px;
+		font-weight: 700;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+	}
+	.filters .count {
+		font-size: 22px;
+		font-weight: 900;
+		line-height: 1;
+		letter-spacing: -0.03em;
+	}
+	.filters button:hover,
+	.filters button[aria-pressed='true'] {
 		background: var(--ink);
-		border-color: var(--ink);
-		color: #fff;
+		color: var(--bg);
 	}
-	.chip[aria-pressed='true'] span {
-		color: #d6d6d6;
+	.filters button:focus-visible {
+		outline-offset: -3px;
 	}
+	/* Keep the shape's outline visible on the inverted cell. */
+	.filters button:hover :global(.shape *),
+	.filters button[aria-pressed='true'] :global(.shape *) {
+		stroke: var(--bg);
+	}
+
 	ul {
 		list-style: none;
 		margin: 0;
@@ -191,78 +224,88 @@
 	li {
 		display: flex;
 		align-items: stretch;
-		border-bottom: 1px solid var(--line);
-	}
-	li.active,
-	li:hover {
-		background: #fff;
+		border-bottom: var(--rule);
 	}
 	li a {
 		flex: 1;
 		min-width: 0;
 		display: flex;
-		gap: 0.75rem;
-		padding: 0.75rem 0 0.75rem 1rem;
-		color: inherit;
+		gap: 14px;
+		padding: 16px 0 16px 16px;
 		text-decoration: none;
 	}
 	li img,
 	.noimg {
-		width: 64px;
-		height: 64px;
+		width: 84px;
+		height: 84px;
 		flex: none;
 		object-fit: cover;
-		border-radius: 8px;
-		border: 1px solid var(--line);
-		background: #e6e2d6;
+		border: var(--rule);
+		background: #e9e9e9;
 	}
 	.text {
 		min-width: 0;
 		display: grid;
-		gap: 0.15rem;
-		align-content: center;
+		gap: 6px;
+		align-content: start;
 	}
-	.text strong {
-		font-size: 0.95rem;
-		line-height: 1.25;
-		overflow-wrap: anywhere;
+	.top {
+		display: flex;
+		align-items: center;
+		gap: 10px;
+	}
+	.index {
+		font-size: 22px;
+		font-weight: 900;
+		line-height: 1;
+		letter-spacing: -0.03em;
+	}
+	li h2 {
+		font-size: 19px;
+		line-height: 1;
+	}
+	li.active h2,
+	li a:hover h2 {
+		text-decoration: underline;
+		text-decoration-thickness: 2px;
+		text-underline-offset: 3px;
 	}
 	.meta {
-		font-size: 0.78rem;
-		color: var(--muted);
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
+		font-size: 11px;
 	}
 	.locate {
 		flex: none;
-		width: 44px;
+		width: 52px;
 		border: none;
-		background: none;
-		color: var(--muted);
+		border-left: var(--rule);
+		border-radius: 0;
+		background: var(--bg);
+		color: var(--ink);
 		cursor: pointer;
 		display: grid;
 		place-items: center;
 	}
 	.locate:hover {
-		color: var(--green);
+		background: var(--ink);
+		color: var(--bg);
+	}
+	.locate:focus-visible {
+		outline-offset: -3px;
 	}
 	.empty {
-		padding: 2rem 1rem;
+		padding: 28px 16px;
 		display: grid;
-		gap: 0.5rem;
+		gap: 12px;
 		justify-items: start;
-		color: var(--muted);
-		font-size: 0.92rem;
 	}
-	.empty strong {
-		color: var(--ink);
-	}
-	.empty .btn {
-		margin-top: 0.5rem;
+	.empty h2 {
+		font-size: 26px;
 	}
 
-	@media (max-width: 760px) {
+	@media (max-width: 800px) {
 		main {
 			grid-template-columns: 1fr;
 			grid-template-rows: 46dvh auto;
@@ -270,7 +313,7 @@
 		}
 		.mapwrap {
 			grid-row: 1;
-			border-bottom: 1px solid var(--line);
+			border-bottom: var(--rule);
 		}
 		aside {
 			grid-row: 2;

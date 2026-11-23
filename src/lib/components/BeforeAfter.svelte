@@ -38,14 +38,13 @@
 	figure {
 		margin: 0;
 		display: grid;
-		gap: 0.5rem;
+		gap: 10px;
 	}
 	.frame {
 		position: relative;
-		border-radius: 10px;
 		overflow: hidden;
-		border: 1px solid var(--line);
-		background: #e6e2d6;
+		border: var(--rule);
+		background: #e9e9e9;
 		/* The slider handles the horizontal drag itself. */
 		touch-action: pan-y;
 	}
@@ -67,8 +66,8 @@
 		left: var(--split);
 		width: 2px;
 		margin-left: -1px;
-		background: #fff;
-		box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25);
+		background: var(--ink);
+		box-shadow: 0 0 0 1px var(--bg);
 		pointer-events: none;
 	}
 	.divider::after {
@@ -77,34 +76,34 @@
 		top: 50%;
 		left: 50%;
 		translate: -50% -50%;
-		width: 2rem;
-		height: 2rem;
-		border-radius: 50%;
-		background: #fff;
-		color: var(--ink);
+		width: 40px;
+		height: 40px;
+		background: var(--ink);
+		color: var(--bg);
+		border: 2px solid var(--bg);
 		display: grid;
 		place-items: center;
-		font-size: 0.9rem;
-		box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+		font-size: 16px;
+		font-weight: 700;
 	}
 	.tag {
 		position: absolute;
-		top: 0.6rem;
-		font-family: var(--font-mono);
-		font-size: 0.65rem;
-		letter-spacing: 0.08em;
+		top: 0;
+		font-size: 11px;
+		font-weight: 700;
+		letter-spacing: 0.1em;
 		text-transform: uppercase;
-		background: rgb(0 0 0 / 0.6);
-		color: #fff;
-		padding: 0.2rem 0.45rem;
-		border-radius: 4px;
+		line-height: 1;
+		background: var(--ink);
+		color: var(--bg);
+		padding: 8px 10px;
 		pointer-events: none;
 	}
 	.tag.left {
-		left: 0.6rem;
+		left: 0;
 	}
 	.tag.right {
-		right: 0.6rem;
+		right: 0;
 	}
 	input[type='range'] {
 		position: absolute;
@@ -116,18 +115,16 @@
 		cursor: ew-resize;
 	}
 	.frame:has(input:focus-visible) {
-		outline: 2px solid var(--green);
+		outline: 3px solid var(--blue);
 		outline-offset: 2px;
 	}
 	.single img {
 		width: 100%;
-		border-radius: 10px;
-		border: 1px solid var(--line);
+		border: var(--rule);
 	}
 	.none {
-		border: 1px dashed var(--line);
-		border-radius: 10px;
-		padding: 3rem 1rem;
+		border: var(--rule);
+		padding: 64px 16px;
 		text-align: center;
 	}
 </style>

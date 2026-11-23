@@ -47,6 +47,22 @@ export const KINDS = [
  * @property {number} updated_at
  */
 
+const SHAPES = {
+	spotted: '<circle cx="14" cy="14" r="11" />',
+	treating: '<path d="M14 3 26 24.5H2z" />',
+	cured: '<rect x="3.5" y="3.5" width="21" height="21" />'
+};
+
+/**
+ * The status mark as an inline SVG: circle, triangle or square. It takes its colour
+ * from the nearest `.s-<status>` class. Static markup, safe to inject.
+ * @param {string} status
+ */
+export function shapeSvg(status) {
+	const inner = SHAPES[/** @type {Status} */ (status)] ?? SHAPES.spotted;
+	return `<svg class="shape" viewBox="0 0 28 28" width="14" height="14" aria-hidden="true">${inner}</svg>`;
+}
+
 /** @param {string} id */
 export function statusLabel(id) {
 	return STATUSES.find((s) => s.id === id)?.label ?? id;

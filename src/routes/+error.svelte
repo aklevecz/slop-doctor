@@ -5,19 +5,28 @@
 <svelte:head><title>{$page.status} · Slop Doctor</title></svelte:head>
 
 <main>
-	<p class="label">Error {$page.status}</p>
+	<p class="code">{$page.status}</p>
 	<h1>{$page.status === 404 ? 'No such record' : 'Something went wrong'}</h1>
 	<p>{$page.error?.message}</p>
-	<a class="btn ghost" href="/">Back to the map</a>
+	<a class="btn" href="/">Back to the map</a>
 </main>
 
 <style>
 	main {
-		max-width: 32rem;
+		max-width: 1120px;
 		margin: 0 auto;
-		padding: 4rem 1rem;
+		padding: 48px 16px 96px;
 		display: grid;
-		gap: 0.75rem;
+		gap: 16px;
 		justify-items: start;
+	}
+	.code {
+		font-size: clamp(96px, 22vw, 240px);
+		font-weight: 900;
+		line-height: 0.85;
+		letter-spacing: -0.05em;
+	}
+	h1 {
+		font-size: clamp(28px, 5vw, 56px);
 	}
 </style>

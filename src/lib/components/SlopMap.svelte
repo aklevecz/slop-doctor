@@ -1,7 +1,14 @@
 <script>
 	import 'leaflet/dist/leaflet.css';
 	import { onMount } from 'svelte';
-	import { TILE_ATTRIBUTION, TILE_URL, caseNo, imageUrl, statusLabel } from '$lib/meta.js';
+	import {
+		TILE_ATTRIBUTION,
+		TILE_URL,
+		caseNo,
+		imageUrl,
+		shapeSvg,
+		statusLabel
+	} from '$lib/meta.js';
 
 	/**
 	 * @type {{ cases: import('$lib/meta.js').Case[], activeId?: number | null, popups?: boolean, singleZoom?: number }}
@@ -55,7 +62,7 @@
 		body.className = 'sd-popup-body';
 		const badge = document.createElement('span');
 		badge.className = `badge s-${c.status}`;
-		badge.textContent = `No. ${caseNo(c.id)} · ${statusLabel(c.status)}`;
+		badge.textContent = `${caseNo(c.id)} · ${statusLabel(c.status)}`;
 		const title = document.createElement('strong');
 		title.textContent = c.title;
 		const open = document.createElement('span');
@@ -77,14 +84,14 @@
 				title: c.title,
 				icon: L.divIcon({
 					className: `sd-pin s-${c.status}`,
-					html: '<span></span>',
-					iconSize: [26, 26],
-					iconAnchor: [13, 31],
-					popupAnchor: [0, -30]
+					html: shapeSvg(c.status),
+					iconSize: [28, 28],
+					iconAnchor: [14, 14],
+					popupAnchor: [0, -18]
 				})
 			});
 			if (popups) {
-				marker.bindPopup(() => popupNode(c), { closeButton: false, maxWidth: 220 });
+				marker.bindPopup(() => popupNode(c), { closeButton: false, maxWidth: 230 });
 				marker.on('popupopen', () => (activeId = c.id));
 				marker.on('popupclose', () => {
 					if (activeId === c.id) activeId = null;

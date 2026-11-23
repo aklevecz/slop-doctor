@@ -8,7 +8,7 @@
 
 <main>
 	<h1>Staff entrance</h1>
-	<p class="lede">Sign in to admit new cases and record treatments.</p>
+	<p class="thesis">Sign in to admit new cases and record treatments.</p>
 
 	{#if data.configured}
 		<form method="POST" use:enhance>
@@ -29,26 +29,37 @@
 
 <style>
 	main {
-		max-width: 24rem;
+		max-width: 1120px;
 		margin: 0 auto;
-		padding: 3.5rem 1rem;
+		padding: 48px 16px 96px;
 		display: grid;
-		gap: 0.75rem;
+		gap: 16px;
 	}
-	.lede {
-		color: var(--muted);
+	h1 {
+		font-size: clamp(48px, 10vw, 120px);
+		letter-spacing: -0.04em;
+	}
+	.thesis {
+		font-size: clamp(17px, 2.2vw, 21px);
 	}
 	form {
 		display: grid;
-		gap: 0.5rem;
-		margin-top: 0.75rem;
+		gap: 8px;
+		margin-top: 16px;
+		padding-top: 24px;
+		border-top: var(--rule);
+		max-width: 26rem;
 	}
 	.btn {
-		margin-top: 0.5rem;
+		margin-top: 12px;
+		justify-self: start;
 	}
 	.error {
-		color: var(--spotted);
-		font-size: 0.9rem;
-		font-weight: 600;
+		font-size: 14px;
+		font-weight: 700;
+		padding: 8px 10px;
+		background: var(--red);
+		border: 1px solid var(--ink);
+		justify-self: start;
 	}
 </style>
