@@ -24,6 +24,17 @@
 			/>
 		</div>
 	</figure>
+	<!-- On paper a slider is no use: print the two photos whole, side by side. -->
+	<div class="pair">
+		<figure>
+			<img src={before} alt="" />
+			<figcaption class="label">Before</figcaption>
+		</figure>
+		<figure>
+			<img src={after} alt="" />
+			<figcaption class="label">{afterLabel}</figcaption>
+		</figure>
+	</div>
 {:else if before}
 	<figure class="single">
 		<img src={before} alt="The slop as spotted: {alt}" />
@@ -118,6 +129,29 @@
 	.single img {
 		width: 100%;
 		border: var(--rule);
+	}
+	.pair {
+		display: none;
+	}
+	.pair img {
+		width: 100%;
+		border: var(--rule);
+	}
+	@media print {
+		.compare {
+			display: none;
+		}
+		.pair {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 12px;
+			align-items: start;
+		}
+		.single img {
+			max-height: 110mm;
+			width: auto;
+			max-width: 100%;
+		}
 	}
 	.none {
 		border: var(--rule);

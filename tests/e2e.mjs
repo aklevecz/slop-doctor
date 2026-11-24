@@ -816,7 +816,8 @@ async function main() {
 				JSON.stringify(content)
 			);
 			if (name === 'case') {
-				const cols = await page.evaluate(edges, 'main .cols > *');
+				// Skip the print-only block, which takes no space on screen.
+				const cols = (await page.evaluate(edges, 'main .cols > *')).filter((e) => e.r > e.l);
 				ok('case: photo and details start level', cols[0].t === cols[1].t, JSON.stringify(cols));
 			} else {
 				const firsts = await page.evaluate(edges, 'label[for=before], .field.map > .label');
@@ -827,6 +828,72 @@ async function main() {
 				);
 			}
 		}
+
+		// ----- print layout -----
+		await page.goto(B + `/case/${id1}`);
+		await page.waitForSelector('.minimap .sd-pin');
+		await settle(page);
+		ok(
+			'case page offers a Print button',
+			(await page.getByRole('button', { name: 'Print' }).count()) === 1
+		);
+		const printed = async (/** @type {import('playwright').Page} */ p) => {
+			await p.emulateMedia({ media: 'print' });
+			const state = await p.evaluate(() => {
+				const shown = (/** @type {string} */ sel) =>
+					[...document.querySelectorAll(sel)].filter((e) => e.getClientRects().length > 0).length;
+				return {
+					buttons: shown('.btn'),
+					nav: shown('header nav'),
+					controls: shown('.leaflet-control-container, .minimap, .attempts form, .attempts .edit'),
+					slider: shown('.compare'),
+					pair: shown('.pair img'),
+					address: [...document.querySelectorAll('.print-only')]
+						.map((e) => e.textContent?.trim())
+						.join(''),
+					addressShown: shown('.print-only'),
+					brand: shown('header .brand'),
+					log: shown('.attempts li'),
+					bg: getComputedStyle(document.body).backgroundColor,
+					ink: getComputedStyle(document.body).color,
+					columns: getComputedStyle(
+						/** @type {Element} */ (document.querySelector('main .cols'))
+					).gridTemplateColumns.split(' ').length
+				};
+			});
+			await p.emulateMedia({ media: null });
+			return state;
+		};
+		const paper = await printed(page);
+		ok(
+			'print: buttons, navigation, map and edit controls are left off the page',
+			paper.buttons === 0 && paper.nav === 0 && paper.controls === 0,
+			JSON.stringify(paper)
+		);
+		ok(
+			'print: both photos are printed whole instead of the slider',
+			paper.slider === 0 && paper.pair === 2,
+			JSON.stringify(paper)
+		);
+		ok(
+			'print: one column, with the title bar, the treatment log and the page address',
+			paper.columns === 1 &&
+				paper.brand === 1 &&
+				paper.log >= 1 &&
+				paper.addressShown === 1 &&
+				paper.address === `${B}/case/${id1}`,
+			JSON.stringify(paper)
+		);
+		ok(
+			'the page address is not shown on screen',
+			(await page.locator('.print-only').isVisible()) === false
+		);
+		const pdf = await page.pdf({ format: 'A4' });
+		ok(
+			'print: the case renders to a PDF',
+			pdf.subarray(0, 5).toString() === '%PDF-' && pdf.length > 20000,
+			`${pdf.length} bytes`
+		);
 
 		// ----- phones -----
 		const phone = await context(390, 844);
@@ -910,6 +977,17 @@ async function main() {
 			await settle(dark);
 			await design(dark, `dark, ${name}`);
 		}
+		await dark.goto(B + `/case/${id1}`);
+		await dark.waitForSelector('.minimap .sd-pin');
+		const darkPaper = await printed(dark);
+		ok(
+			'print: black on white even in dark mode',
+			darkPaper.bg === 'rgb(255, 255, 255)' && darkPaper.ink === 'rgb(0, 0, 0)',
+			JSON.stringify(darkPaper)
+		);
+		await dark.goto(B + `/case/${id1}/attempt`);
+		await dark.waitForSelector('#image');
+		await settle(dark);
 		await dark.click('header .mode');
 		const switched = await mode(dark);
 		ok(

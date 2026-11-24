@@ -86,6 +86,12 @@
 		align-self: stretch;
 	}
 	/* Signed in on the narrowest phones there are three buttons: keep the mark, drop the name. */
+	@media print {
+		header {
+			height: auto;
+			padding: 0 0 10px;
+		}
+	}
 	@media (max-width: 380px) {
 		header.admin .brand span {
 			position: absolute;

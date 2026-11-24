@@ -67,9 +67,12 @@
 	<header>
 		<div class="head">
 			<h1>{caseNo(c.id)} {c.title}</h1>
-			{#if data.admin}
-				<a class="btn ghost" href="/case/{c.id}/edit">Edit</a>
-			{/if}
+			<div class="actions">
+				<button class="btn ghost" onclick={() => window.print()}>Print</button>
+				{#if data.admin}
+					<a class="btn ghost" href="/case/{c.id}/edit">Edit</a>
+				{/if}
+			</div>
 		</div>
 		<div class="meta">
 			<span class="badge s-{c.status}">{statusLabel(c.status)}</span>
@@ -165,6 +168,8 @@
 			</section>
 		</div>
 	</div>
+
+	<p class="label print-only">{shareUrl}</p>
 </main>
 
 <style>
@@ -284,9 +289,52 @@
 		color: var(--ink);
 	}
 
+	.actions {
+		display: flex;
+		gap: 8px;
+		flex: none;
+	}
+
 	@media (max-width: 820px) {
 		.cols {
 			grid-template-columns: 1fr;
+		}
+	}
+
+	/* On paper: one column, photos first, no map (tiles don't print reliably) and none of
+	   the controls. The coordinates and the page's address are printed as text instead. */
+	@media print {
+		main {
+			padding: 16px 0 0;
+		}
+		.cols {
+			grid-template-columns: 1fr;
+		}
+		.minimap,
+		.edit,
+		.attempts form {
+			display: none;
+		}
+		section,
+		.attempts li {
+			break-inside: avoid;
+		}
+		.attempts.thumbs li {
+			grid-template-columns: 34mm minmax(0, 1fr);
+		}
+		.thumb {
+			box-shadow: none !important;
+		}
+		.thumb img {
+			width: 100%;
+			height: auto;
+		}
+		.print-only {
+			margin-top: 16px;
+			padding-top: 8px;
+			border-top: var(--rule);
+			/* An address has to stay in its own letter case. */
+			text-transform: none;
 		}
 	}
 </style>

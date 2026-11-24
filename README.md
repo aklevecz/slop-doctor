@@ -31,6 +31,10 @@ popup showing. The address bar follows along as you filter, search and click.
 Documented cases are also published as an Atom feed at `/feed.xml`, and `/sitemap.xml`
 lists every case page for search engines.
 
+Every case page has a Print button. On paper (or saved as a PDF) a case comes out as a
+plain black-on-white report: both photos side by side, the diagnosis, the treatment log and
+the page's address, without the map or any controls.
+
 Light and dark: the app follows the system setting on a first visit, and the toggle in the
 header remembers a manual choice (the same behaviour as klevecz.net).
 
