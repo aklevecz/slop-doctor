@@ -1,0 +1,666 @@
+// End-to-end check of the whole app in a real browser.
+//
+//   npm test                      build, then run against the production build in the local
+//                                 Worker runtime (`wrangler dev`), using a throwaway database
+//   node tests/e2e.mjs --dev      run against the Vite dev server instead
+//
+// It never touches your dev data: storage goes to .wrangler/test-state, which is wiped first.
+// Map tiles are served from a fixture, so no request leaves the machine.
+//
+// Besides the user flows it enforces the design rules on every page: all text black or white,
+// no letter-spacing, square corners, and nothing scrolling sideways.
+
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+
+const root = fileURLToPath(new URL('..', import.meta.url));
+const fixtures = fileURLToPath(new URL('./fixtures/', import.meta.url));
+const dev = process.argv.includes('--dev');
+const PORT = 5193;
+const B = `http://localhost:${PORT}`;
+// The production run injects its own key. The dev server reads ADMIN_KEY from .dev.vars.
+const KEY = dev ? devKey() : 'slop-doctor-test-key';
+const STATE = '.wrangler/test-state';
+
+// ---------- tiny assertion harness ----------
+let passed = 0;
+/** @type {string[]} */
+const failures = [];
+function ok(/** @type {string} */ name, /** @type {unknown} */ condition, detail = '') {
+	if (condition) passed++;
+	else failures.push(detail ? `${name} :: ${detail}` : name);
+	console.log(
+		`${condition ? 'ok  ' : 'FAIL'} ${name}${!condition && detail ? ` :: ${detail}` : ''}`
+	);
+}
+
+function devKey() {
+	const file = `${root}/.dev.vars`;
+	const match = existsSync(file) && readFileSync(file, 'utf8').match(/^ADMIN_KEY=(.+)$/m);
+	if (!match) throw new Error('--dev needs ADMIN_KEY in .dev.vars (copy .dev.vars.example)');
+	return match[1].trim().replace(/^["']|["']$/g, '');
+}
+
+// ---------- server ----------
+function run(/** @type {string[]} */ args) {
+	const result = spawnSync('npx', args, { cwd: root, encoding: 'utf8' });
+	if (result.status !== 0)
+		throw new Error(`npx ${args.join(' ')} failed:\n${result.stdout}${result.stderr}`);
+}
+
+async function startServer() {
+	rmSync(`${root}/${STATE}`, { recursive: true, force: true });
+	run(['wrangler', 'd1', 'migrations', 'apply', 'slop_doctor', '--local', '--persist-to', STATE]);
+
+	const env = { ...process.env, SLOP_DOCTOR_PERSIST: STATE };
+	const args = dev
+		? ['vite', 'dev', '--port', String(PORT), '--strictPort']
+		: [
+				'wrangler',
+				'dev',
+				'--port',
+				String(PORT),
+				'--persist-to',
+				STATE,
+				'--var',
+				`ADMIN_KEY:${KEY}`
+			];
+	const server = spawn('npx', args, {
+		cwd: root,
+		env,
+		detached: true,
+		stdio: ['ignore', 'pipe', 'pipe']
+	});
+	let log = '';
+	server.stdout.on('data', (d) => (log += d));
+	server.stderr.on('data', (d) => (log += d));
+
+	const stop = () => {
+		try {
+			process.kill(-(/** @type {number} */ (server.pid)), 'SIGTERM');
+		} catch {
+			// already gone
+		}
+	};
+	for (let i = 0; i < 120; i++) {
+		if (server.exitCode !== null) break;
+		try {
+			const res = await fetch(B + '/login');
+			if (res.ok) return { stop, log: () => log };
+		} catch {
+			// not up yet
+		}
+		await new Promise((r) => setTimeout(r, 500));
+	}
+	stop();
+	throw new Error(`The server did not start:\n${log.slice(-2000)}`);
+}
+
+// ---------- in-page helpers (run inside the browser) ----------
+function audit() {
+	/** @type {string[]} */
+	const bad = [];
+	const seen = new Set();
+	const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+	while (walker.nextNode()) {
+		const node = walker.currentNode;
+		const text = (node.textContent ?? '').trim();
+		const el = node.parentElement;
+		if (!text || !el || seen.has(el)) continue;
+		seen.add(el);
+		if (el.closest('script, style, .sr-only')) continue;
+		const box = el.getBoundingClientRect();
+		if (!box.width || !box.height) continue;
+		const style = getComputedStyle(el);
+		const [r, g, b] = (style.color.match(/[\d.]+/g) ?? []).map(Number);
+		const blackOrWhite = (r === 0 && g === 0 && b === 0) || (r === 255 && g === 255 && b === 255);
+		let opacity = 1;
+		for (let e = /** @type {Element | null} */ (el); e; e = e.parentElement) {
+			opacity *= Number(getComputedStyle(e).opacity);
+		}
+		const spacing = parseFloat(style.letterSpacing) || 0;
+		if (!blackOrWhite || opacity < 1 || spacing > 0) {
+			bad.push(
+				`<${el.tagName.toLowerCase()} class="${el.className}"> "${text.slice(0, 24)}" ${style.color} opacity ${opacity} spacing ${style.letterSpacing}`
+			);
+		}
+	}
+	const rounded = [...document.querySelectorAll('body *')]
+		.filter((e) => {
+			if (!e.getBoundingClientRect().width || e.closest('svg, .leaflet-tile-pane')) return false;
+			return parseFloat(getComputedStyle(e).borderTopLeftRadius) > 0;
+		})
+		.map((e) => `${e.tagName.toLowerCase()}.${e.className}`)
+		.slice(0, 5);
+	const doc = document.documentElement;
+	return { bad, rounded, overflow: doc.scrollWidth - doc.clientWidth };
+}
+
+function edges(/** @type {string} */ selector) {
+	return [...document.querySelectorAll(selector)].map((e) => {
+		const r = e.getBoundingClientRect();
+		return { l: Math.round(r.left), r: Math.round(r.right), t: Math.round(r.top) };
+	});
+}
+
+// ---------- the run ----------
+async function main() {
+	const server = await startServer();
+	const browser = await chromium.launch(
+		existsSync('/opt/pw-browsers/chromium') && !process.env.PLAYWRIGHT_BROWSERS_PATH
+			? { executablePath: '/opt/pw-browsers/chromium' }
+			: {}
+	);
+	/** @type {string[]} */
+	const errors = [];
+
+	try {
+		const context = async (
+			/** @type {number} */ width,
+			/** @type {number} */ height,
+			extra = {}
+		) => {
+			const ctx = await browser.newContext({ viewport: { width, height }, ...extra });
+			await ctx.route(/tile\.openstreetmap\.org/, (route) =>
+				route.fulfill({ path: fixtures + 'tile.png', contentType: 'image/png' })
+			);
+			return ctx;
+		};
+		const watch = (/** @type {import('playwright').Page} */ p) => {
+			p.on('console', (m) => {
+				if (m.type() === 'error' && !/status of (400|401|404)/.test(m.text()))
+					errors.push(m.text());
+			});
+			p.on('pageerror', (e) => errors.push(`page error: ${e.message.split('\n')[0]}`));
+		};
+		const settle = async (/** @type {import('playwright').Page} */ p) => {
+			await p.waitForLoadState('networkidle');
+			await p.waitForTimeout(350);
+		};
+		const design = async (
+			/** @type {import('playwright').Page} */ p,
+			/** @type {string} */ name
+		) => {
+			const a = await p.evaluate(audit);
+			ok(
+				`design, ${name}: text black or white, no letter-spacing`,
+				a.bad.length === 0,
+				a.bad.slice(0, 4).join(' ; ')
+			);
+			ok(`design, ${name}: square corners`, a.rounded.length === 0, a.rounded.join(', '));
+			ok(`design, ${name}: no sideways scroll`, a.overflow === 0, String(a.overflow));
+		};
+
+		const ctx = await context(1280, 800, {
+			geolocation: { latitude: 51.5074, longitude: -0.1278 },
+			permissions: ['geolocation']
+		});
+		const page = await ctx.newPage();
+		watch(page);
+		const coords = () => page.locator('.field.map > .label').first().innerText();
+
+		// ----- empty state, signed out -----
+		await page.goto(B + '/');
+		await page.waitForSelector('.leaflet-container');
+		await settle(page);
+		ok('empty state shown', /no cases yet/i.test(await page.locator('.empty').innerText()));
+		ok(
+			'signed-out header offers only Sign in',
+			/^sign in$/i.test((await page.locator('header nav').innerText()).trim())
+		);
+		await design(page, 'home (empty)');
+
+		// ----- sign in -----
+		await page.goto(B + '/admit');
+		ok('new-case page sends visitors to sign in', page.url().endsWith('/login?next=/admit'));
+		await design(page, 'sign in');
+		await page.fill('#key', 'wrong');
+		await page.click('main button.btn');
+		await page.waitForSelector('.error');
+		ok('wrong key rejected', (await page.locator('.error').innerText()).includes('didn’t match'));
+		await design(page, 'sign in (error)');
+		await page.fill('#key', KEY);
+		await page.click('main button.btn');
+		await page.waitForURL('**/admit');
+		ok('right key lands on the page that was asked for', page.url().endsWith('/admit'));
+		await page.waitForSelector('.picker.leaflet-container');
+		await settle(page);
+		await design(page, 'new case');
+
+		// ----- validation -----
+		await page.fill('#title', 'Temp');
+		await page.click('.actions button.btn');
+		await page.waitForSelector('.error');
+		const messages = await page.locator('.error').allInnerTexts();
+		ok(
+			'missing photo and missing location both reported',
+			messages.some((t) => /photo/i.test(t)) && messages.some((t) => /pin/i.test(t)),
+			messages.join(' | ')
+		);
+		ok('typed name survives a rejected submit', (await page.inputValue('#title')) === 'Temp');
+		await design(page, 'new case (errors)');
+		await page.setInputFiles('#before', fixtures + 'not-an-image.jpg');
+		await page.waitForTimeout(400);
+		await page.locator('.picker').click({ position: { x: 300, y: 150 } });
+		ok('clicking the map sets coordinates', /-?\d+\.\d{5}, -?\d+\.\d{5}/.test(await coords()));
+		await page.click('.actions button.btn');
+		await page.waitForFunction(() =>
+			[...document.querySelectorAll('.error')].some((e) => /JPEG/.test(e.textContent ?? ''))
+		);
+		ok('a file that is not an image is rejected', true);
+
+		// ----- use my location -----
+		await page.goto(B + '/admit');
+		await page.waitForSelector('.picker.leaflet-container');
+		await page.click('.sec-head button');
+		await page.waitForFunction(() =>
+			/51\.50740/.test(document.querySelector('.field.map > .label')?.textContent ?? '')
+		);
+		ok('"Use my location" places the pin', (await page.locator('.picker .sd-pin').count()) === 1);
+
+		// ----- new case from a photo that carries GPS -----
+		await page.goto(B + '/admit');
+		await page.waitForSelector('.picker.leaflet-container');
+		await page.setInputFiles('#before', fixtures + 'before-gps.jpg');
+		await page.waitForSelector('.preview');
+		await page.waitForFunction(() =>
+			/34\.04760/.test(document.querySelector('.field.map > .label')?.textContent ?? '')
+		);
+		ok('photo GPS places the pin', (await coords()).includes('34.04760, -118.26040'));
+		ok('photo date fills "spotted on"', (await page.inputValue('#spotted_on')) === '2026-10-03');
+		await page.fill('#title', 'Six-fingered barista <b>poster</b>');
+		await page.selectOption('#kind', 'poster');
+		await page.fill('#diagnosis', 'Hands melt into the cup.\nLettering is gibberish.');
+		await page.fill('#place', 'Bus shelter at 5th & Main');
+		await page.click('.actions button.btn');
+		await page.waitForURL(/\/case\/\d+$/);
+		const caseUrl = page.url();
+		const id1 = caseUrl.split('/').pop();
+		await page.waitForSelector('.minimap .sd-pin');
+		await settle(page);
+		const firstPhoto = await page.evaluate(async () => {
+			const img = /** @type {HTMLImageElement} */ (document.querySelector('.single img'));
+			await img.decode();
+			return { width: img.naturalWidth, height: img.naturalHeight, src: img.src };
+		});
+		ok(
+			'photo resized to 2000px before upload',
+			firstPhoto.width === 2000 && firstPhoto.height === 1333,
+			`${firstPhoto.width}x${firstPhoto.height}`
+		);
+		const stored = await ctx.request.get(firstPhoto.src);
+		ok(
+			'stored photo carries no EXIF (location stripped)',
+			!(await stored.body()).includes(Buffer.from('Exif'))
+		);
+		ok(
+			'photo cached by browsers only, with nosniff',
+			/^private.*immutable/.test(stored.headers()['cache-control']) &&
+				stored.headers()['x-content-type-options'] === 'nosniff'
+		);
+		ok(
+			'title rendered as text, not HTML',
+			(await page.locator('h1').innerText()).includes('<B>POSTER</B>') &&
+				(await page.locator('h1 b').count()) === 0
+		);
+		ok(
+			'a new case starts as Spotted',
+			/^spotted$/i.test(await page.locator('header .badge').innerText())
+		);
+		ok(
+			'fix steps offered: download, Repare, add fixed image',
+			(await page.locator('.rx a').count()) === 3 &&
+				(await page.locator('.rx a').nth(1).getAttribute('href')) === 'https://getrepare.com'
+		);
+		await design(page, 'case (spotted)');
+
+		// ----- two more cases -----
+		for (const [title, x, y] of /** @type {[string, number, number][]} */ ([
+			['Melted menu board', 420, 120],
+			['Billboard with eleven fingers', 200, 220]
+		])) {
+			await page.goto(B + '/admit');
+			await page.waitForSelector('.picker.leaflet-container');
+			await page.setInputFiles('#before', fixtures + 'second.jpg');
+			await page.waitForSelector('.preview');
+			await page.locator('.picker').click({ position: { x, y } });
+			await page.fill('#title', title);
+			await page.click('.actions button.btn');
+			await page.waitForURL(/\/case\/\d+$/);
+		}
+		const id3 = page.url().split('/').pop();
+		const id2 = String(Number(id3) - 1);
+
+		// ----- edit: status only -----
+		await page.goto(B + `/case/${id2}/edit`);
+		await page.waitForSelector('.picker .sd-pin');
+		await page.selectOption('#status', 'treating');
+		await page.click('.actions button.btn');
+		await page.waitForURL(/\/case\/\d+$/);
+		ok(
+			'status change saved',
+			/^in treatment$/i.test(await page.locator('header .badge').innerText())
+		);
+
+		// ----- edit: file the fix -----
+		await page.goto(caseUrl + '/edit');
+		await page.waitForSelector('.picker .sd-pin');
+		await settle(page);
+		ok(
+			'edit form pre-filled',
+			(await page.inputValue('#title')).includes('Six-fingered') &&
+				(await page.inputValue('#place')) === 'Bus shelter at 5th & Main' &&
+				(await page.inputValue('#diagnosis')).includes('gibberish')
+		);
+		await page.setInputFiles('#after', fixtures + 'after.jpg');
+		await page.waitForFunction(() => document.querySelectorAll('.preview').length === 2);
+		ok(
+			'adding a fixed image sets Cured and today’s date',
+			(await page.inputValue('#status')) === 'cured' &&
+				/^\d{4}-\d{2}-\d{2}$/.test(await page.inputValue('#treated_on'))
+		);
+		await page.fill('#treatment', 'Rebuilt the hands from the original render in Repare.');
+		await design(page, 'edit case');
+		await page.click('.actions button.btn');
+		await page.waitForURL(/\/case\/\d+$/);
+		await page.waitForSelector('.compare');
+		await settle(page);
+		ok('before/after comparison shown', (await page.locator('.compare img').count()) === 2);
+		await page.locator('.compare input[type=range]').fill('20');
+		ok(
+			'comparison slider moves',
+			((await page.locator('.frame').getAttribute('style')) ?? '').includes('20%')
+		);
+		ok('fix steps gone once treated', (await page.locator('.rx').count()) === 0);
+		ok(
+			'treatment notes shown',
+			(await page.locator('.chart').innerText()).includes('Rebuilt the hands')
+		);
+		await design(page, 'case (cured)');
+
+		// ----- replacing a photo removes the old one from storage -----
+		await page.goto(caseUrl + '/edit');
+		await page.waitForSelector('.picker .sd-pin');
+		await page.setInputFiles('#before', fixtures + 'south-gps.jpg');
+		await page.waitForTimeout(600);
+		ok('replacing a photo keeps the existing pin', (await coords()).includes('34.04760'));
+		await page.click('.actions button.btn');
+		await page.waitForURL(/\/case\/\d+$/);
+		ok(
+			'replaced photo deleted from storage',
+			(await ctx.request.get(firstPhoto.src)).status() === 404
+		);
+
+		// ----- home -----
+		await page.goto(B + '/');
+		await page.waitForSelector('.sd-pin');
+		await settle(page);
+		ok(
+			'three pins and three rows',
+			(await page.locator('.sd-pin').count()) === 3 &&
+				(await page.locator('aside li').count()) === 3
+		);
+		const counts = (await page.locator('.filters .count').allInnerTexts()).join('');
+		ok('filter counts are 3 / 1 / 1 / 1', counts === '3111', counts);
+		const shapes = await page.evaluate(() =>
+			[...document.querySelectorAll('.sd-pin')]
+				.map(
+					(p) =>
+						`${(p.className.match(/s-(\w+)/) ?? [])[1]}:${p.querySelector('svg')?.firstElementChild?.tagName}`
+				)
+				.sort()
+				.join(' ')
+		);
+		ok(
+			'each status has its own shape',
+			shapes === 'cured:rect spotted:circle treating:path',
+			shapes
+		);
+		const filter = await page.evaluate(
+			() =>
+				getComputedStyle(/** @type {Element} */ (document.querySelector('.leaflet-tile-pane')))
+					.filter
+		);
+		ok('map tiles are greyscale', filter.includes('grayscale(1)'), filter);
+		await design(page, 'home');
+		const left = await page.evaluate(
+			edges,
+			'header .brand, aside li img, .filters button:first-child .name'
+		);
+		ok(
+			'home: header, filters and list share the left gutter',
+			left.every((e) => e.l === left[0].l),
+			JSON.stringify(left)
+		);
+		await page.locator('aside li .locate').nth(1).click();
+		await page.waitForSelector('.sd-popup');
+		await settle(page);
+		ok(
+			'"show on map" opens that case’s popup',
+			(await page.locator('.sd-popup strong').innerText()).length > 3 &&
+				(await page.locator('.sd-pin.is-active').count()) === 1
+		);
+		await design(page, 'home (popup open)');
+		const href = await page.locator('.sd-popup').getAttribute('href');
+		await page.locator('.sd-popup').click();
+		await page.waitForURL('**' + href);
+		ok('popup links to the case', true);
+		await page.goto(B + '/');
+		await page.waitForSelector('.sd-pin');
+		await page.locator('.filters button').nth(3).click();
+		await page.waitForTimeout(300);
+		ok(
+			'filter narrows pins and list',
+			(await page.locator('.sd-pin').count()) === 1 &&
+				(await page.locator('aside li').count()) === 1
+		);
+		await page.locator('.filters button').nth(3).click();
+		await page.waitForTimeout(300);
+		ok('filter toggles back off', (await page.locator('aside li').count()) === 3);
+		await page.locator('aside li a').first().hover();
+		ok(
+			'hovering a row highlights its pin',
+			(await page.locator('.sd-pin.is-active').count()) === 1
+		);
+		await page.locator('header .brand').focus();
+		await page.keyboard.press('Tab');
+		await page.keyboard.press('Tab');
+		const outline = await page.evaluate(() => {
+			const s = getComputedStyle(/** @type {Element} */ (document.activeElement));
+			return `${s.outlineStyle} ${s.outlineWidth}`;
+		});
+		ok('keyboard focus is visible', outline === 'solid 3px', outline);
+
+		// ----- alignment -----
+		for (const [name, path, selector] of [
+			['case', `/case/${id1}`, 'main header, main .cols'],
+			['new case', '/admit', 'form .cols, form .actions'],
+			['edit case', `/case/${id1}/edit`, 'main .head, form .cols, form .actions']
+		]) {
+			await page.goto(B + path);
+			await page.waitForSelector('.leaflet-container');
+			await settle(page);
+			const content = await page.evaluate(edges, selector);
+			const [brand, nav] = await page.evaluate(edges, 'header .brand, header nav');
+			ok(
+				`${name}: content starts at the header’s left edge`,
+				content.every((e) => e.l === brand.l),
+				JSON.stringify(content)
+			);
+			ok(
+				`${name}: content ends at the header’s right edge`,
+				content.every((e) => e.r === nav.r),
+				JSON.stringify(content)
+			);
+			if (name === 'case') {
+				const cols = await page.evaluate(edges, 'main .cols > *');
+				ok('case: photo and details start level', cols[0].t === cols[1].t, JSON.stringify(cols));
+			} else {
+				const firsts = await page.evaluate(edges, 'label[for=before], .field.map > .label');
+				ok(
+					`${name}: both columns’ first fields line up`,
+					firsts.length === 2 && firsts[0].t === firsts[1].t,
+					JSON.stringify(firsts)
+				);
+			}
+		}
+
+		// ----- phones -----
+		const phone = await context(390, 844);
+		await phone.addCookies(await ctx.cookies());
+		const mobile = await phone.newPage();
+		watch(mobile);
+		for (const [name, path] of [
+			['home', '/'],
+			['case', `/case/${id1}`],
+			['new case', '/admit'],
+			['edit case', `/case/${id1}/edit`]
+		]) {
+			await mobile.goto(B + path);
+			await mobile.waitForSelector('.leaflet-container');
+			await settle(mobile);
+			await design(mobile, `phone, ${name}`);
+		}
+		const narrow = await context(320, 640);
+		await narrow.addCookies(await ctx.cookies());
+		const tiny = await narrow.newPage();
+		for (const path of ['/', `/case/${id1}`, '/admit']) {
+			await tiny.goto(B + path);
+			await tiny.waitForSelector('.leaflet-container');
+			await settle(tiny);
+			const overflow = await tiny.evaluate(
+				() => document.documentElement.scrollWidth - document.documentElement.clientWidth
+			);
+			ok(`320px wide, ${path}: no sideways scroll`, overflow === 0, String(overflow));
+		}
+
+		// ----- what a visitor can and cannot do -----
+		const anon = await browser.newContext();
+		const visitor = await anon.newPage();
+		await visitor.goto(caseUrl);
+		ok(
+			'visitors see no edit or fix controls',
+			(await visitor.locator('a[href$="/edit"]').count()) === 0 &&
+				(await visitor.locator('.rx').count()) === 0
+		);
+		await visitor.goto(caseUrl + '/edit');
+		ok('visitor is sent from the edit page to sign in', visitor.url().includes('/login?next='));
+		const post = async (/** @type {string} */ path, /** @type {Record<string, string>} */ body) =>
+			(
+				await (
+					await anon.request.post(B + path, { headers: { origin: B }, multipart: body })
+				).text()
+			).slice(0, 80);
+		ok(
+			'visitor cannot delete',
+			(await post(`/case/${id1}/edit?/delete`, { a: '1' })).includes('"status":401')
+		);
+		ok(
+			'visitor cannot save',
+			(await post(`/case/${id1}/edit?/save`, { title: 'x' })).includes('"status":401')
+		);
+		ok(
+			'visitor cannot add a case',
+			(await post('/admit', { title: 'x' })).includes('"status":401')
+		);
+		if (dev) {
+			console.log(
+				'skip cross-site form post check (SvelteKit only enforces it in production builds)'
+			);
+		} else {
+			const crossSite = await anon.request.post(B + '/login', {
+				headers: { origin: 'https://evil.example' },
+				form: { key: 'not-the-key' }
+			});
+			ok('cross-site form posts refused', crossSite.status() === 403, String(crossSite.status()));
+		}
+		for (const path of [
+			'/case/0',
+			'/case/abc',
+			'/case/0x10',
+			'/case/1e3',
+			'/case/999999',
+			'/img/cases/../../etc/passwd',
+			'/img/cases/1/before-zzzzzzzz.jpg',
+			'/img/other/1/before-aaaaaaaa.jpg'
+		]) {
+			const status = (await anon.request.get(B + path)).status();
+			ok(`${path} is a 404`, status === 404, String(status));
+		}
+		await visitor.goto(B + '/login?next=//evil.example');
+		ok(
+			'sign-in will not redirect off-site',
+			(await visitor.locator('input[name=next]').inputValue()) === '/'
+		);
+		const invalid = await (
+			await ctx.request.post(B + `/case/${id1}/edit?/save`, {
+				headers: { origin: B },
+				multipart: {
+					title: 'T',
+					lat: '95',
+					lng: '10',
+					spotted_on: '2026-02-31',
+					status: 'bogus',
+					kind: 'bogus'
+				}
+			})
+		).text();
+		ok(
+			'server rejects an impossible date and an out-of-range pin',
+			invalid.includes('"status":400') && /date/i.test(invalid) && /pin/i.test(invalid),
+			invalid.slice(0, 160)
+		);
+
+		// ----- not found -----
+		await page.goto(B + '/case/999999');
+		await settle(page);
+		ok('404 page renders', (await page.locator('h1').innerText()).includes('404'));
+		await design(page, 'not found');
+
+		// ----- delete, sign out -----
+		page.on('dialog', (d) => d.accept());
+		const secondPhoto = await page.evaluate(
+			async (id) =>
+				((await (await fetch(`/case/${id}`)).text()).match(/\/img\/cases\/[^"]+/) ?? [''])[0],
+			id2
+		);
+		await page.goto(B + `/case/${id2}/edit`);
+		await page.waitForSelector('.picker.leaflet-container');
+		await page.click('.head button');
+		await page.waitForURL(B + '/');
+		await page.waitForSelector('aside li');
+		ok(
+			'delete removes the case',
+			(await page.locator('aside li').count()) === 2 &&
+				(await ctx.request.get(B + `/case/${id2}`)).status() === 404
+		);
+		ok(
+			'delete removes its photo',
+			secondPhoto !== '' && (await ctx.request.get(B + secondPhoto)).status() === 404
+		);
+		await page.click('header form button');
+		await page.waitForSelector('header a[href="/login"]');
+		ok(
+			'sign out works',
+			(await ctx.request.get(B + '/admit', { maxRedirects: 0 })).status() === 303
+		);
+
+		ok('no browser errors', errors.length === 0, errors.join(' | '));
+	} finally {
+		await browser.close();
+		server.stop();
+	}
+
+	console.log(
+		`\n${passed} passed, ${failures.length} failed (${dev ? 'dev server' : 'production build'})`
+	);
+	for (const failure of failures) console.log(`  ✗ ${failure}`);
+	process.exit(failures.length ? 1 : 0);
+}
+
+main().catch((error) => {
+	console.error(error);
+	process.exit(2);
+});

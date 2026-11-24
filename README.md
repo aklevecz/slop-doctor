@@ -69,6 +69,23 @@ npm run check          # type-check
 
 Local development never touches the deployed database or bucket.
 
+## Test
+
+```sh
+npm test               # builds, runs the unit tests, then the browser suite on the production build
+npm run test:dev       # the same browser suite against the Vite dev server (needs .dev.vars)
+```
+
+The browser suite (`tests/e2e.mjs`) drives every flow in headless Chromium: sign in, add a
+case, file a fix, filter and locate on the map, delete, and what a signed-out visitor can
+and cannot do. It also enforces the design rules on every page (all text black or white, no
+letter-spacing, square corners, shared left and right edges, no sideways scroll) at desktop
+and phone widths.
+
+It uses its own database and bucket under `.wrangler/test-state`, wiped at the start of each
+run, and serves map tiles from a fixture, so it never touches dev data or the network. On a
+machine without Chromium, run `npx playwright install chromium` once.
+
 ## Deploy
 
 ```sh
@@ -87,3 +104,4 @@ deploying.
 - `src/routes/img/[...key]` — serves photos from R2
 - `src/lib/server/` — D1/R2 access, form validation, auth
 - `migrations/` — D1 schema
+- `tests/` — unit tests, the browser suite and its fixtures
