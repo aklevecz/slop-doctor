@@ -1,7 +1,15 @@
 <script>
 	import BeforeAfter from '#lib/components/BeforeAfter.svelte';
 	import SlopMap from '#lib/components/SlopMap.svelte';
-	import { REPARE_URL, caseNo, formatDate, imageUrl, kindLabel, statusLabel } from '#lib/meta.js';
+	import {
+		REPARE_URL,
+		caseNo,
+		formatDate,
+		imageUrl,
+		kindLabel,
+		statusLabel,
+		summarise
+	} from '#lib/meta.js';
 
 	let { data } = $props();
 	let c = $derived(data.c);
@@ -10,11 +18,32 @@
 	let osm = $derived(
 		`https://www.openstreetmap.org/?mlat=${c.lat}&mlon=${c.lng}#map=18/${c.lat}/${c.lng}`
 	);
+
+	// What a pasted link shows: the case name, what's wrong with it, and the photo of the slop.
+	let shareTitle = $derived(`${caseNo(c.id)} ${c.title}`);
+	let shareText = $derived(
+		summarise(c.diagnosis) ||
+			[statusLabel(c.status), kindLabel(c.kind), c.place].filter(Boolean).join(' · ')
+	);
+	let shareUrl = $derived(`${data.origin}/case/${c.id}`);
 </script>
 
 <svelte:head>
-	<title>Case {caseNo(c.id)}: {c.title} · Slop Doctor</title>
-	<meta name="description" content={c.diagnosis.slice(0, 160) || `Slop case ${caseNo(c.id)}`} />
+	<title>{shareTitle} · Slop Doctor</title>
+	<meta name="description" content={shareText} />
+	<link rel="canonical" href={shareUrl} />
+	<meta property="og:site_name" content="Slop Doctor" />
+	<meta property="og:type" content="article" />
+	<meta property="og:title" content={shareTitle} />
+	<meta property="og:description" content={shareText} />
+	<meta property="og:url" content={shareUrl} />
+	{#if before}
+		<meta property="og:image" content={data.origin + before} />
+		<meta property="og:image:alt" content="The slop as spotted: {c.title}" />
+		<meta name="twitter:card" content="summary_large_image" />
+	{:else}
+		<meta name="twitter:card" content="summary" />
+	{/if}
 </svelte:head>
 
 <main>

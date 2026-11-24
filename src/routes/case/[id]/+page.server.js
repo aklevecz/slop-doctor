@@ -1,7 +1,8 @@
 import { bindings, getCase } from '#lib/server/cases.js';
 
 /** @type {import('./$types').PageServerLoad} */
-export async function load({ params }) {
+export async function load({ params, url }) {
 	const env = bindings();
-	return { c: await getCase(env.DB, params.id) };
+	// The origin lets the page build absolute URLs for link previews.
+	return { c: await getCase(env.DB, params.id), origin: url.origin };
 }

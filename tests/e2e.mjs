@@ -539,6 +539,60 @@ async function main() {
 		// ----- what a visitor can and cannot do -----
 		const anon = await browser.newContext();
 		const visitor = await anon.newPage();
+
+		// ----- link previews (what a crawler sees, with no JavaScript) -----
+		const meta = async (/** @type {string} */ path) => {
+			const html = await (await anon.request.get(B + path)).text();
+			const head = html.slice(0, html.indexOf('</head>'));
+			/** @type {Record<string, string>} */
+			const tags = {};
+			for (const m of head.matchAll(/<meta (?:property|name)="([^"]+)" content="([^"]*)"/g))
+				tags[m[1]] = m[2];
+			tags.canonical = (head.match(/<link rel="canonical" href="([^"]*)"/) ?? [])[1] ?? '';
+			return tags;
+		};
+		const shared = await meta(`/case/${id1}`);
+		ok(
+			'case preview: title carries the case number and name, escaped',
+			/^\d{3} Six-fingered barista &lt;b>poster&lt;\/b>$/.test(shared['og:title'] ?? ''),
+			shared['og:title']
+		);
+		ok(
+			'case preview: description is the diagnosis on one line',
+			shared['og:description'] === 'Hands melt into the cup. Lettering is gibberish.' &&
+				shared.description === shared['og:description'],
+			shared['og:description']
+		);
+		ok(
+			'case preview: absolute canonical URL',
+			shared.canonical === `${B}/case/${id1}` && shared['og:url'] === shared.canonical,
+			shared.canonical
+		);
+		const previewImage = await anon.request.get(shared['og:image'] ?? B + '/missing');
+		ok(
+			'case preview: image is an absolute URL that serves a photo',
+			(shared['og:image'] ?? '').startsWith(B + '/img/') &&
+				previewImage.status() === 200 &&
+				/^image\//.test(previewImage.headers()['content-type']),
+			shared['og:image']
+		);
+		ok('case preview: large image card', shared['twitter:card'] === 'summary_large_image');
+		const bare = await meta(`/case/${id3}`);
+		ok(
+			'case preview: falls back to status and kind when there is no diagnosis',
+			bare['og:description'] === 'Spotted · Other',
+			bare['og:description']
+		);
+		const front = await meta('/');
+		ok(
+			'home preview: title, description and the newest case photo',
+			front['og:title'] === 'Slop Doctor' &&
+				(front['og:description'] ?? '').length > 20 &&
+				(front['og:image'] ?? '').startsWith(B + '/img/') &&
+				front.canonical === `${B}/`,
+			JSON.stringify(front)
+		);
+
 		await visitor.goto(caseUrl);
 		ok(
 			'visitors see no edit or fix controls',

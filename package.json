@@ -17,7 +17,7 @@
 		"db:migrate:local": "wrangler d1 migrations apply slop_doctor --local",
 		"db:migrate": "wrangler d1 migrations apply slop_doctor --remote",
 		"check": "svelte-kit sync && svelte-check --tsconfig ./jsconfig.json",
-		"test": "npm run build && node --test tests/exif.test.mjs && node tests/e2e.mjs",
+		"test": "npm run build && node --test tests/*.test.mjs && node tests/e2e.mjs",
 		"test:dev": "node tests/e2e.mjs --dev"
 	},
 	"devDependencies": {

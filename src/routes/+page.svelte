@@ -19,6 +19,11 @@
 	/** @type {SlopMap | undefined} */
 	let map = $state();
 
+	const about =
+		'A map of slop spotted in the real world, with each case diagnosed, treated and documented.';
+	// A pasted link to the map previews with the most recent case's photo.
+	let cover = $derived(imageUrl(data.cases.find((c) => c.before_key)?.before_key));
+
 	let shown = $derived(filter ? data.cases.filter((c) => c.status === filter) : data.cases);
 	let counts = $derived(
 		Object.fromEntries(
@@ -29,10 +34,19 @@
 
 <svelte:head>
 	<title>Slop Doctor</title>
-	<meta
-		name="description"
-		content="A map of slop spotted in the real world, with each case diagnosed, treated and documented."
-	/>
+	<meta name="description" content={about} />
+	<link rel="canonical" href="{data.origin}/" />
+	<meta property="og:site_name" content="Slop Doctor" />
+	<meta property="og:type" content="website" />
+	<meta property="og:title" content="Slop Doctor" />
+	<meta property="og:description" content={about} />
+	<meta property="og:url" content="{data.origin}/" />
+	{#if cover}
+		<meta property="og:image" content={data.origin + cover} />
+		<meta name="twitter:card" content="summary_large_image" />
+	{:else}
+		<meta name="twitter:card" content="summary" />
+	{/if}
 </svelte:head>
 
 <main>

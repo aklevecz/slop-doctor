@@ -94,6 +94,21 @@ export function formatDate(ymd) {
 	});
 }
 
+/**
+ * One line of plain text for link previews and search results: whitespace collapsed,
+ * cut at a word boundary.
+ * @param {string} text
+ * @param {number} [max]
+ */
+export function summarise(text, max = 200) {
+	const line = text.replace(/\s+/g, ' ').trim();
+	if (line.length <= max) return line;
+	const cut = line.slice(0, max);
+	// Back up to the last space unless that would throw away most of the line.
+	const space = cut.lastIndexOf(' ');
+	return `${cut.slice(0, space > max - 40 ? space : max).trimEnd()}…`;
+}
+
 /** Today in the viewer's own timezone, as YYYY-MM-DD. */
 export function today() {
 	const d = new Date();
