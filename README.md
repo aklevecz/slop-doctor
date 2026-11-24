@@ -13,10 +13,15 @@ standalone repo later (`git subtree split --prefix=slop-doctor`).
 1. **Spotted** — sign in, hit _New case_, add a photo. If the photo carries GPS data the
    pin places itself (and the date fills in); otherwise click the map or use your location.
    Write the diagnosis: what's wrong with it.
-2. **In treatment** — the case page gives you the steps: download the photo, fix it in
-   Repare, come back.
-3. **Cured** — upload the fixed image and treatment notes on the edit page. The case page
-   then shows a draggable before/after comparison alongside the write-up.
+2. **In treatment** — from the case page, download the photo, fix it in Repare, then
+   _Add attempt_: the result image, the date, whether it worked, and notes. A case can have
+   as many attempts as it takes, and the ones that didn't work stay on the record.
+3. **Cured** — as soon as one attempt is marked _Fixed_. The case page shows the treatment
+   log beside a draggable comparison of the original against the fix; clicking any attempt
+   in the log compares that one instead.
+
+A case's status is never set by hand. It follows the attempts: none is Spotted, some but
+none that worked is In treatment, one that worked is Cured.
 
 Anyone can browse the map and the case files. Only the holder of the admin key can admit,
 edit or delete cases.
@@ -62,6 +67,7 @@ cp .dev.vars.example .dev.vars
 ## Develop
 
 ```sh
+npm run db:migrate:local   # after pulling new files in migrations/
 npm run dev            # Vite dev server with local D1 + R2 (stored under .wrangler/)
 npm run preview        # builds, then `wrangler dev`: the production build in the real Worker runtime
 npm run check          # type-check
@@ -98,7 +104,8 @@ deploying.
 ## Layout
 
 - `src/routes/+page.svelte` — the map and case list
-- `src/routes/case/[id]` — a case file; `edit/` records the treatment
+- `src/routes/case/[id]` — a case file with its treatment log; `edit/` corrects the record,
+  `attempt/` logs a fix attempt
 - `src/routes/admit` — intake form for a new case
 - `src/routes/login`, `logout` — admin session (a cookie derived from `ADMIN_KEY`)
 - `src/routes/img/[...key]` — serves photos from R2

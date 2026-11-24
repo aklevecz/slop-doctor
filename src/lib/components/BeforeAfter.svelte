@@ -1,6 +1,6 @@
 <script>
-	/** @type {{ before: string | null, after: string | null, alt: string }} */
-	let { before, after, alt } = $props();
+	/** @type {{ before: string | null, after: string | null, alt: string, afterLabel?: string }} */
+	let { before, after, alt, afterLabel = 'After' } = $props();
 
 	// Percentage of the width showing the "before" photo.
 	let split = $state(50);
@@ -9,10 +9,10 @@
 {#if before && after}
 	<figure class="compare">
 		<div class="frame" style="--split: {split}%">
-			<img src={after} alt="After treatment: {alt}" />
-			<img class="top" src={before} alt="Before treatment: {alt}" />
+			<img src={after} alt="{afterLabel}: {alt}" />
+			<img class="top" src={before} alt="Before: {alt}" />
 			<span class="tag left" aria-hidden="true">Before</span>
-			<span class="tag right" aria-hidden="true">After</span>
+			<span class="tag right" aria-hidden="true">{afterLabel}</span>
 			<span class="divider" aria-hidden="true"></span>
 			<input
 				type="range"
@@ -20,7 +20,7 @@
 				max="100"
 				step="0.5"
 				bind:value={split}
-				aria-label="Slide to compare before and after"
+				aria-label="Slide to compare before and {afterLabel.toLowerCase()}"
 			/>
 		</div>
 	</figure>

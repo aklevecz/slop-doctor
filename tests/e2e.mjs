@@ -199,6 +199,8 @@ async function main() {
 		});
 		const page = await ctx.newPage();
 		watch(page);
+		// Deletes ask for confirmation.
+		page.on('dialog', (d) => d.accept());
 		const coords = () => page.locator('.field.map > .label').first().innerText();
 
 		// ----- empty state, signed out -----
@@ -310,9 +312,14 @@ async function main() {
 			/^spotted$/i.test(await page.locator('header .badge').innerText())
 		);
 		ok(
-			'fix steps offered: download, Repare, add fixed image',
+			'fix steps offered: download, Repare, add attempt',
 			(await page.locator('.rx a').count()) === 3 &&
-				(await page.locator('.rx a').nth(1).getAttribute('href')) === 'https://getrepare.com'
+				(await page.locator('.rx a').nth(1).getAttribute('href')) === 'https://getrepare.com' &&
+				(await page.locator('.rx a').nth(2).getAttribute('href')) === `/case/${id1}/attempt`
+		);
+		ok(
+			'a case with no attempts shows an empty log',
+			(await page.locator('.attempts li').count()) === 0
 		);
 		await design(page, 'case (spotted)');
 
@@ -333,18 +340,139 @@ async function main() {
 		const id3 = page.url().split('/').pop();
 		const id2 = String(Number(id3) - 1);
 
-		// ----- edit: status only -----
-		await page.goto(B + `/case/${id2}/edit`);
-		await page.waitForSelector('.picker .sd-pin');
-		await page.selectOption('#status', 'treating');
+		// ----- treatment log: a failed attempt, then a fix -----
+		/** Fills and saves the attempt form for a case. */
+		const attempt = async (
+			/** @type {string | undefined} */ id,
+			/** @type {{ image?: string, worked: boolean, notes?: string }} */ a
+		) => {
+			await page.goto(B + `/case/${id}/attempt`);
+			await page.waitForSelector('#image');
+			// Let the page hydrate, or the file picker's handler isn't attached yet.
+			await settle(page);
+			if (a.image) {
+				await page.setInputFiles('#image', fixtures + a.image);
+				await page.waitForSelector('.preview');
+			}
+			await page.selectOption('#worked', a.worked ? '1' : '0');
+			if (a.notes) await page.fill('#notes', a.notes);
+			await page.click('.actions button.btn');
+		};
+		const status = async () => (await page.locator('header .badge').innerText()).toLowerCase();
+
+		await page.goto(B + `/case/${id2}/attempt`);
+		await page.waitForSelector('#image');
+		await settle(page);
+		await design(page, 'new attempt');
+		const attemptCols = await page.evaluate(edges, 'label[for=image], .original');
+		ok(
+			'new attempt: form and original photo start level',
+			attemptCols.length === 2 && attemptCols[0].t === attemptCols[1].t,
+			JSON.stringify(attemptCols)
+		);
 		await page.click('.actions button.btn');
+		await page.waitForSelector('.error');
+		ok(
+			'an attempt needs an image or notes',
+			/image or some notes/.test(await page.locator('.error').innerText())
+		);
+		await attempt(id2, {
+			image: 'south-gps.jpg',
+			worked: false,
+			notes: 'Regenerated the lettering. Still wrong.'
+		});
 		await page.waitForURL(/\/case\/\d+$/);
 		ok(
-			'status change saved',
-			/^in treatment$/i.test(await page.locator('header .badge').innerText())
+			'an attempt that didn’t work puts the case In treatment',
+			(await status()) === 'in treatment'
+		);
+		await page.waitForSelector('.compare');
+		ok(
+			'a failed attempt’s image is compared as "Attempt 1", not "After"',
+			/^attempt 1$/i.test(await page.locator('.compare .tag.right').innerText())
+		);
+		const attemptImage = await page.evaluate(
+			() => /** @type {HTMLImageElement} */ (document.querySelector('.thumb img')).src
 		);
 
-		// ----- edit: file the fix -----
+		await attempt(id1, { worked: false, notes: 'Tried a manual patch. Hands still melted.' });
+		await page.waitForURL(/\/case\/\d+$/);
+		ok(
+			'a notes-only attempt is logged without a comparison',
+			(await page.locator('.attempts li').count()) === 1 &&
+				(await page.locator('.compare').count()) === 0 &&
+				(await status()) === 'in treatment'
+		);
+		await attempt(id1, { image: 'second.jpg', worked: false });
+		await page.waitForURL(/\/case\/\d+$/);
+		await attempt(id1, {
+			image: 'after.jpg',
+			worked: true,
+			notes: 'Rebuilt the hands from the original render in Repare.'
+		});
+		await page.waitForURL(/\/case\/\d+$/);
+		await page.waitForSelector('.compare');
+		await settle(page);
+		ok('an attempt that worked makes the case Cured', (await status()) === 'cured');
+		ok(
+			'the log lists every attempt in order',
+			(await page.locator('.attempts li').count()) === 3 &&
+				/attempt 1/i.test(await page.locator('.attempts li').first().innerText()),
+			await page.locator('.attempts').innerText()
+		);
+		ok(
+			'the fix is what the comparison shows by default',
+			/^after$/i.test(await page.locator('.compare .tag.right').innerText()) &&
+				(await page.locator('.thumb[aria-pressed=true]').count()) === 1 &&
+				(await page.locator('.attempts li').nth(2).locator('.thumb[aria-pressed=true]').count()) ===
+					1
+		);
+		ok(
+			'treatment notes shown',
+			(await page.locator('.chart').innerText()).includes('Rebuilt the hands')
+		);
+		await page.locator('.compare input[type=range]').fill('20');
+		ok(
+			'comparison slider moves',
+			((await page.locator('.frame').getAttribute('style')) ?? '').includes('20%')
+		);
+		await design(page, 'case (cured)');
+		const shownBefore = await page.locator('.compare img').first().getAttribute('src');
+		await page.locator('.attempts li').nth(1).locator('.thumb').click();
+		ok(
+			'picking an earlier attempt swaps the comparison',
+			/^attempt 2$/i.test(await page.locator('.compare .tag.right').innerText()) &&
+				(await page.locator('.compare img').first().getAttribute('src')) !== shownBefore
+		);
+		const failedImage = await page
+			.locator('.attempts li')
+			.nth(1)
+			.locator('.thumb img')
+			.getAttribute('src');
+		await page.locator('.attempts li').nth(1).locator('.remove').click();
+		await page.waitForFunction(() => document.querySelectorAll('.attempts li').length === 2);
+		ok(
+			'deleting an attempt removes it and its image',
+			(await ctx.request.get(B + failedImage)).status() === 404 && (await status()) === 'cured'
+		);
+		await page.locator('.attempts li').nth(1).locator('.remove').click();
+		await page.waitForFunction(() => document.querySelectorAll('.attempts li').length === 1);
+		await page.waitForFunction(() =>
+			/in treatment/i.test(document.querySelector('header .badge')?.textContent ?? '')
+		);
+		ok(
+			'deleting the fix puts the case back In treatment',
+			(await page.locator('.compare').count()) === 0
+		);
+		await attempt(id1, {
+			image: 'after.jpg',
+			worked: true,
+			notes: 'Rebuilt the hands from the original render in Repare.'
+		});
+		await page.waitForURL(/\/case\/\d+$/);
+		ok('re-adding the fix cures it again', (await status()) === 'cured');
+
+		// ----- edit form -----
 		await page.goto(caseUrl + '/edit');
 		await page.waitForSelector('.picker .sd-pin');
 		await settle(page);
@@ -354,31 +482,7 @@ async function main() {
 				(await page.inputValue('#place')) === 'Bus shelter at 5th & Main' &&
 				(await page.inputValue('#diagnosis')).includes('gibberish')
 		);
-		await page.setInputFiles('#after', fixtures + 'after.jpg');
-		await page.waitForFunction(() => document.querySelectorAll('.preview').length === 2);
-		ok(
-			'adding a fixed image sets Cured and today’s date',
-			(await page.inputValue('#status')) === 'cured' &&
-				/^\d{4}-\d{2}-\d{2}$/.test(await page.inputValue('#treated_on'))
-		);
-		await page.fill('#treatment', 'Rebuilt the hands from the original render in Repare.');
 		await design(page, 'edit case');
-		await page.click('.actions button.btn');
-		await page.waitForURL(/\/case\/\d+$/);
-		await page.waitForSelector('.compare');
-		await settle(page);
-		ok('before/after comparison shown', (await page.locator('.compare img').count()) === 2);
-		await page.locator('.compare input[type=range]').fill('20');
-		ok(
-			'comparison slider moves',
-			((await page.locator('.frame').getAttribute('style')) ?? '').includes('20%')
-		);
-		ok('fix steps gone once treated', (await page.locator('.rx').count()) === 0);
-		ok(
-			'treatment notes shown',
-			(await page.locator('.chart').innerText()).includes('Rebuilt the hands')
-		);
-		await design(page, 'case (cured)');
 
 		// ----- replacing a photo removes the old one from storage -----
 		await page.goto(caseUrl + '/edit');
@@ -516,10 +620,11 @@ async function main() {
 			['home', '/'],
 			['case', `/case/${id1}`],
 			['new case', '/admit'],
-			['edit case', `/case/${id1}/edit`]
+			['edit case', `/case/${id1}/edit`],
+			['new attempt', `/case/${id1}/attempt`]
 		]) {
 			await mobile.goto(B + path);
-			await mobile.waitForSelector('.leaflet-container');
+			await mobile.waitForSelector(name === 'new attempt' ? '#image' : '.leaflet-container');
 			await settle(mobile);
 			await design(mobile, `phone, ${name}`);
 		}
@@ -537,7 +642,7 @@ async function main() {
 		}
 
 		// ----- what a visitor can and cannot do -----
-		const anon = await browser.newContext();
+		const anon = await context(1280, 800);
 		const visitor = await anon.newPage();
 
 		// ----- link previews (what a crawler sees, with no JavaScript) -----
@@ -616,6 +721,16 @@ async function main() {
 			(await post(`/case/${id1}/edit?/save`, { title: 'x' })).includes('"status":401')
 		);
 		ok(
+			'visitor cannot add an attempt',
+			(await post(`/case/${id1}/attempt`, { attempted_on: '2026-11-01', notes: 'x' })).includes(
+				'"status":401'
+			)
+		);
+		ok(
+			'visitor cannot delete an attempt',
+			(await post(`/case/${id1}?/deleteAttempt`, { attempt: '1' })).includes('"status":401')
+		);
+		ok(
 			'visitor cannot add a case',
 			(await post('/admit', { title: 'x' })).includes('"status":401')
 		);
@@ -656,7 +771,6 @@ async function main() {
 					lat: '95',
 					lng: '10',
 					spotted_on: '2026-02-31',
-					status: 'bogus',
 					kind: 'bogus'
 				}
 			})
@@ -674,7 +788,6 @@ async function main() {
 		await design(page, 'not found');
 
 		// ----- delete, sign out -----
-		page.on('dialog', (d) => d.accept());
 		const secondPhoto = await page.evaluate(
 			async (id) =>
 				((await (await fetch(`/case/${id}`)).text()).match(/\/img\/cases\/[^"]+/) ?? [''])[0],
@@ -693,6 +806,10 @@ async function main() {
 		ok(
 			'delete removes its photo',
 			secondPhoto !== '' && (await ctx.request.get(B + secondPhoto)).status() === 404
+		);
+		ok(
+			'delete removes its attempts’ images',
+			(await ctx.request.get(attemptImage)).status() === 404
 		);
 		await page.click('header form button');
 		await page.waitForSelector('header a[href="/login"]');

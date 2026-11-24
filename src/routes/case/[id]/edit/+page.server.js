@@ -3,6 +3,7 @@ import {
 	bindings,
 	deleteImages,
 	getCase,
+	listAttempts,
 	putImage,
 	readCaseForm,
 	readImage
@@ -25,33 +26,19 @@ export const actions = {
 		const { values, errors } = readCaseForm(fd);
 
 		const before = await readImage(fd.get('before'));
-		const after = await readImage(fd.get('after'));
 		if (before && 'error' in before) errors.before = before.error;
-		if (after && 'error' in after) errors.after = after.error;
 		if (Object.keys(errors).length) return fail(400, { errors, values });
 
 		let before_key = existing.before_key;
-		let after_key = existing.after_key;
-		/** @type {(string | null)[]} */
-		const replaced = [];
-		/** @type {string[]} */
-		const added = [];
+		/** @type {string | null} */
+		let added = null;
 		try {
 			if (before && !('error' in before)) {
-				replaced.push(before_key);
-				before_key = await putImage(env.IMAGES, existing.id, 'before', before);
-				added.push(before_key);
+				added = before_key = await putImage(env.IMAGES, existing.id, 'before', before);
 			}
-			if (after && !('error' in after)) {
-				replaced.push(after_key);
-				after_key = await putImage(env.IMAGES, existing.id, 'after', after);
-				added.push(after_key);
-			}
-
 			await env.DB.prepare(
-				`UPDATE cases SET title = ?, place = ?, lat = ?, lng = ?, kind = ?, status = ?, spotted_on = ?,
-			 treated_on = ?, diagnosis = ?, treatment = ?, before_key = ?, after_key = ?, updated_at = ?
-			 WHERE id = ?`
+				`UPDATE cases SET title = ?, place = ?, lat = ?, lng = ?, kind = ?, spotted_on = ?,
+				 diagnosis = ?, before_key = ?, updated_at = ? WHERE id = ?`
 			)
 				.bind(
 					values.title,
@@ -59,25 +46,21 @@ export const actions = {
 					values.lat,
 					values.lng,
 					values.kind,
-					values.status,
 					values.spotted_on,
-					values.treated_on,
 					values.diagnosis,
-					values.treatment,
 					before_key,
-					after_key,
 					Date.now(),
 					existing.id
 				)
 				.run();
 		} catch (err) {
-			// The record still points at the old photos, so remove the new ones.
+			// The record still points at the old photo, so remove the new one.
 			console.error('Saving the case failed', err);
-			await deleteImages(env.IMAGES, added).catch(() => {});
+			await deleteImages(env.IMAGES, [added]).catch(() => {});
 			return fail(500, { errors: { form: 'The case couldn’t be saved. Try again.' }, values });
 		}
-		// Only drop the old photos once the record points at the new ones.
-		await deleteImages(env.IMAGES, replaced);
+		// Only drop the old photo once the record points at the new one.
+		if (added) await deleteImages(env.IMAGES, [existing.before_key]);
 
 		redirect(303, `/case/${existing.id}`);
 	},
@@ -86,8 +69,12 @@ export const actions = {
 		if (!locals.admin) return fail(401, { errors: { form: 'Sign in again to delete.' } });
 		const env = bindings();
 		const existing = await getCase(env.DB, params.id);
-		await env.DB.prepare(`DELETE FROM cases WHERE id = ?`).bind(existing.id).run();
-		await deleteImages(env.IMAGES, [existing.before_key, existing.after_key]);
+		const attempts = await listAttempts(env.DB, existing.id);
+		await env.DB.batch([
+			env.DB.prepare(`DELETE FROM attempts WHERE case_id = ?`).bind(existing.id),
+			env.DB.prepare(`DELETE FROM cases WHERE id = ?`).bind(existing.id)
+		]);
+		await deleteImages(env.IMAGES, [existing.before_key, ...attempts.map((a) => a.image_key)]);
 		redirect(303, '/');
 	}
 };

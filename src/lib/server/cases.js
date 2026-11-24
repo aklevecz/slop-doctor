@@ -1,8 +1,9 @@
 import { env } from 'cloudflare:workers';
 import { error } from '@sveltejs/kit';
-import { KINDS, STATUSES } from '#lib/meta.js';
+import { KINDS } from '#lib/meta.js';
 
 /** @typedef {import('#lib/meta.js').Case} Case */
+/** @typedef {import('#lib/meta.js').Attempt} Attempt */
 
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
@@ -40,6 +41,53 @@ export async function getCase(db, idParam) {
 	return /** @type {Case} */ (/** @type {unknown} */ (row));
 }
 
+/** A case's fix attempts, oldest first. @param {D1Database} db @param {number} caseId @returns {Promise<Attempt[]>} */
+export async function listAttempts(db, caseId) {
+	const { results } = await db
+		.prepare(`SELECT * FROM attempts WHERE case_id = ? ORDER BY attempted_on, id`)
+		.bind(caseId)
+		.all();
+	return /** @type {Attempt[]} */ (/** @type {unknown} */ (results));
+}
+
+/**
+ * Sets a case's status from its attempts: none = spotted, some but none worked = treating,
+ * one worked = cured. Call after adding or removing an attempt.
+ * @param {D1Database} db
+ * @param {number} caseId
+ */
+export async function syncStatus(db, caseId) {
+	await db
+		.prepare(
+			`UPDATE cases SET updated_at = ?2, status = CASE
+				WHEN EXISTS (SELECT 1 FROM attempts WHERE case_id = ?1 AND worked = 1) THEN 'cured'
+				WHEN EXISTS (SELECT 1 FROM attempts WHERE case_id = ?1) THEN 'treating'
+				ELSE 'spotted' END
+			 WHERE id = ?1`
+		)
+		.bind(caseId, Date.now())
+		.run();
+}
+
+/**
+ * Reads and validates the fields of the attempt form.
+ * @param {FormData} fd
+ */
+export function readAttemptForm(fd) {
+	/** @type {Record<string, string>} */
+	const errors = {};
+	const attempted_on = String(fd.get('attempted_on') ?? '').trim();
+	if (!isDate(attempted_on)) errors.attempted_on = 'Pick the date of the attempt.';
+	const values = {
+		attempted_on,
+		worked: fd.get('worked') === '1' ? 1 : 0,
+		notes: String(fd.get('notes') ?? '')
+			.trim()
+			.slice(0, 5000)
+	};
+	return { values, errors };
+}
+
 /**
  * Reads and validates the text fields of the case form.
  * @param {FormData} fd
@@ -74,14 +122,8 @@ export function readCaseForm(fd) {
 	const spotted_on = str('spotted_on', 10);
 	if (!isDate(spotted_on)) errors.spotted_on = 'Pick the date it was spotted.';
 
-	const treatedRaw = str('treated_on', 10);
-	const treated_on = isDate(treatedRaw) ? treatedRaw : null;
-
 	const kindRaw = str('kind', 32);
 	const kind = KINDS.some((k) => k.id === kindRaw) ? kindRaw : 'other';
-
-	const statusRaw = str('status', 32);
-	const status = STATUSES.some((s) => s.id === statusRaw) ? statusRaw : 'spotted';
 
 	const values = {
 		title,
@@ -89,11 +131,8 @@ export function readCaseForm(fd) {
 		lat: located ? lat : null,
 		lng: located ? lng : null,
 		kind,
-		status,
 		spotted_on,
-		treated_on,
-		diagnosis: str('diagnosis', 5000),
-		treatment: str('treatment', 5000)
+		diagnosis: str('diagnosis', 5000)
 	};
 	return { values, errors };
 }
@@ -125,7 +164,7 @@ export async function readImage(entry) {
  * Stores a photo under a fresh key and returns the key.
  * @param {R2Bucket} bucket
  * @param {number} caseId
- * @param {'before' | 'after'} slot
+ * @param {'before' | 'attempt'} slot
  * @param {{ body: ArrayBuffer, type: string, ext: string }} image
  */
 export async function putImage(bucket, caseId, slot, image) {

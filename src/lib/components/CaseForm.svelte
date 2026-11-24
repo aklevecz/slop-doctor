@@ -4,7 +4,7 @@
 	import PinPicker from './PinPicker.svelte';
 	import { readExif } from '#lib/exif.js';
 	import { downscale } from '#lib/image.js';
-	import { KINDS, REPARE_URL, STATUSES, imageUrl, today } from '#lib/meta.js';
+	import { KINDS, imageUrl, today } from '#lib/meta.js';
 
 	/**
 	 * @type {{
@@ -16,21 +16,17 @@
 	let { existing = null, form = null, action = '' } = $props();
 
 	// The form is seeded once from the saved case (and any rejected submission), then owned here.
-	const { editing, start, savedBefore, savedAfter } = untrack(() => ({
+	const { editing, start, savedBefore } = untrack(() => ({
 		editing: existing !== null,
 		start: /** @type {Record<string, any>} */ ({ ...(existing ?? {}), ...(form?.values ?? {}) }),
-		savedBefore: imageUrl(existing?.before_key),
-		savedAfter: imageUrl(existing?.after_key)
+		savedBefore: imageUrl(existing?.before_key)
 	}));
 
 	let title = $state(start.title ?? '');
 	let place = $state(start.place ?? '');
 	let kind = $state(start.kind ?? 'other');
-	let status = $state(start.status ?? 'spotted');
 	let spottedOn = $state(start.spotted_on ?? today());
-	let treatedOn = $state(start.treated_on ?? '');
 	let diagnosis = $state(start.diagnosis ?? '');
-	let treatment = $state(start.treatment ?? '');
 	/** @type {number | null} */
 	let lat = $state(typeof start.lat === 'number' ? start.lat : null);
 	/** @type {number | null} */
@@ -38,12 +34,8 @@
 
 	/** @type {File | null} */
 	let beforeFile = $state(null);
-	/** @type {File | null} */
-	let afterFile = $state(null);
 	/** @type {string | null} */
 	let beforePreview = $state(savedBefore);
-	/** @type {string | null} */
-	let afterPreview = $state(savedAfter);
 	/** @type {string[]} */
 	const objectUrls = [];
 
@@ -78,17 +70,6 @@
 		beforePreview = preview(beforeFile);
 	}
 
-	/** @param {Event & { currentTarget: HTMLInputElement }} e */
-	async function pickAfter(e) {
-		const file = e.currentTarget.files?.[0];
-		if (!file) return;
-		afterFile = await downscale(file);
-		afterPreview = preview(afterFile);
-		// A fixed image on file means the case is treated; both stay editable.
-		if (status !== 'cured') status = 'cured';
-		if (!treatedOn) treatedOn = today();
-	}
-
 	function useMyLocation() {
 		if (!navigator.geolocation) {
 			note = 'Location unavailable';
@@ -116,9 +97,8 @@
 	{action}
 	enctype="multipart/form-data"
 	use:enhance={({ formData }) => {
-		// Send the resized photos rather than the originals.
+		// Send the resized photo rather than the original.
 		if (beforeFile) formData.set('before', beforeFile);
-		if (afterFile) formData.set('after', afterFile);
 		submitting = true;
 		return async ({ update }) => {
 			await update({ reset: false });
@@ -168,45 +148,6 @@
 					></textarea>
 				</div>
 			</section>
-
-			{#if editing}
-				<section>
-					<div class="sec-head">
-						<h2>Treatment</h2>
-						<a class="btn ghost" href={REPARE_URL} target="_blank" rel="noopener">Open Repare ↗</a>
-					</div>
-
-					<div class="row">
-						<div class="field">
-							<label class="label" for="status">Status</label>
-							<select id="status" name="status" bind:value={status}>
-								{#each STATUSES as s}
-									<option value={s.id}>{s.label}</option>
-								{/each}
-							</select>
-						</div>
-						<div class="field">
-							<label class="label" for="treated_on">Treated on</label>
-							<input id="treated_on" name="treated_on" type="date" bind:value={treatedOn} />
-						</div>
-					</div>
-
-					<div class="field">
-						<label class="label" for="after">Fixed image</label>
-						{#if afterPreview}
-							<img class="preview" src={afterPreview} alt="The fixed version" />
-						{/if}
-						<input id="after" name="after" type="file" accept="image/*" onchange={pickAfter} />
-						{#if errors.after}<p class="error">{errors.after}</p>{/if}
-					</div>
-
-					<div class="field">
-						<label class="label" for="treatment">Notes</label>
-						<textarea id="treatment" name="treatment" maxlength="5000" bind:value={treatment}
-						></textarea>
-					</div>
-				</section>
-			{/if}
 		</div>
 
 		<div class="col">

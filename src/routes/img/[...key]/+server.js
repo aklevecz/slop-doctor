@@ -9,7 +9,7 @@ import { bindings } from '#lib/server/cases.js';
 /** @type {import('./$types').RequestHandler} */
 export async function GET({ params, request }) {
 	const env = bindings();
-	if (!/^cases\/\d+\/(before|after)-[\w-]+\.(jpg|png|webp)$/.test(params.key)) {
+	if (!/^cases\/\d+\/(before|after|attempt)-[\w-]+\.(jpg|png|webp)$/.test(params.key)) {
 		error(404, 'Not found');
 	}
 	const object = await env.IMAGES.get(params.key);

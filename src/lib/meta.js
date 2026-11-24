@@ -38,13 +38,23 @@ export const KINDS = [
  * @property {string} kind
  * @property {Status} status
  * @property {string} spotted_on
- * @property {string | null} treated_on
  * @property {string} diagnosis
- * @property {string} treatment
  * @property {string | null} before_key
- * @property {string | null} after_key
  * @property {number} created_at
  * @property {number} updated_at
+ */
+
+/**
+ * One try at fixing a case. A case's status follows its attempts:
+ * none = spotted, some but none worked = in treatment, one worked = cured.
+ * @typedef {Object} Attempt
+ * @property {number} id
+ * @property {number} case_id
+ * @property {string} attempted_on
+ * @property {number} worked 1 when this attempt fixed it
+ * @property {string} notes
+ * @property {string | null} image_key
+ * @property {number} created_at
  */
 
 const SHAPES = {
