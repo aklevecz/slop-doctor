@@ -607,7 +607,7 @@ async function main() {
 		await design(page, 'home');
 		const left = await page.evaluate(
 			edges,
-			'header .brand, aside li img, .filters button:first-child .name'
+			'header .brand, aside li img, .filters button:first-child .name, .tools label'
 		);
 		ok(
 			'home: header, filters and list share the left gutter',
@@ -639,6 +639,73 @@ async function main() {
 		await page.locator('.filters button').nth(3).click();
 		await page.waitForTimeout(300);
 		ok('filter toggles back off', (await page.locator('aside li').count()) === 3);
+
+		// ----- search and order -----
+		const rows = () => page.locator('aside li').count();
+		const search = async (/** @type {string} */ text, /** @type {number} */ expected) => {
+			await page.fill('#q', text);
+			await page.waitForFunction(
+				(n) => document.querySelectorAll('aside li').length === n,
+				expected
+			);
+		};
+		await search('menu', 1);
+		ok(
+			'search narrows the list and the map to matching cases',
+			(await page.locator('aside li').innerText()).toLowerCase().includes('melted menu board') &&
+				(await page.locator('.sd-pin').count()) === 1
+		);
+		ok(
+			'filter counts follow the search',
+			(await page.locator('.filters .count').allInnerTexts()).join('') === '1010'
+		);
+		await page.waitForFunction(() => location.search === '?q=menu');
+		ok('the search goes into the address bar', true);
+		await search('FINGERS billboard', 1);
+		ok('search matches every word, in any order and case', (await rows()) === 1);
+		await search('5th', 1);
+		ok(
+			'search looks at the place name',
+			(await page.locator('aside li').innerText()).toLowerCase().includes('six-fingered')
+		);
+		await search('gibberish', 1);
+		ok('search looks at the diagnosis', (await rows()) === 1);
+		await search(String(id3).padStart(3, '0'), 1);
+		ok(
+			'search looks at the case number',
+			(await page.locator('aside li').innerText()).toLowerCase().includes('billboard')
+		);
+		await search('zzzz', 0);
+		ok(
+			'a search with no matches says so',
+			/no cases match/i.test(await page.locator('.empty').innerText()) &&
+				(await page.locator('.sd-pin').count()) === 0
+		);
+		await design(page, 'home (no matches)');
+		await search('', 3);
+		await page.waitForFunction(() => location.search === '');
+		ok('clearing the search restores the list and the address bar', true);
+
+		const firstRow = async () => (await page.locator('aside li').first().innerText()).toLowerCase();
+		ok('newest first by default', !(await firstRow()).includes('six-fingered'), await firstRow());
+		await page.click('.tools button');
+		await page.waitForFunction(() => location.search === '?sort=oldest');
+		ok(
+			'the order button puts the oldest case first',
+			(await firstRow()).includes('six-fingered') &&
+				/oldest/i.test(await page.locator('.tools button').innerText())
+		);
+		const linkedSearch = await (await ctx.request.get(B + '/?q=finger&sort=oldest')).text();
+		const linkedRows = [...linkedSearch.matchAll(/<h2[^>]*>(.*?)<\/h2>/g)].map((m) => m[1]);
+		ok(
+			'a linked search and order are applied before JavaScript runs',
+			linkedRows.length === 2 && /Six-fingered/.test(linkedRows[0]),
+			linkedRows.join(' | ')
+		);
+		await page.click('.tools button');
+		await page.waitForFunction(() => location.search === '');
+		ok('and flips back to newest first', !(await firstRow()).includes('six-fingered'));
+
 		// ----- linkable views -----
 		const query = () => new URL(page.url()).search;
 		const entries = await page.evaluate(() => history.length);

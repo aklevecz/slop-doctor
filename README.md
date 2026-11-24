@@ -23,8 +23,10 @@ standalone repo later (`git subtree split --prefix=slop-doctor`).
 A case's status is never set by hand. It follows the attempts: none is Spotted, some but
 none that worked is In treatment, one that worked is Cured.
 
-Map views are linkable: `/?status=cured` opens the map filtered, and `/?case=7` opens it
-with that case's popup showing. The address bar follows along as you filter and click.
+The case list can be searched (by case number, name, place, diagnosis or kind) and flipped
+between newest and oldest first. Map views are linkable: `/?status=cured` opens the map
+filtered, `/?q=menu` searched, `/?sort=oldest` reordered, and `/?case=7` with that case's
+popup showing. The address bar follows along as you filter, search and click.
 
 Light and dark: the app follows the system setting on a first visit, and the toggle in the
 header remembers a manual choice (the same behaviour as klevecz.net).

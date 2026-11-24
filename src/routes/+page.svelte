@@ -15,13 +15,17 @@
 
 	let { data } = $props();
 
-	// The view is linkable: ?status=cured narrows the list, ?case=7 opens that case's popup.
+	// The view is linkable: ?status=cured narrows the list, ?q=menu searches it,
+	// ?sort=oldest reverses it, and ?case=7 opens that case's popup.
 	const linked = untrack(() => {
-		const status = page.url.searchParams.get('status');
-		const id = Number(page.url.searchParams.get('case'));
+		const params = page.url.searchParams;
+		const status = params.get('status');
+		const id = Number(params.get('case'));
 		return {
 			status: STATUSES.some((s) => s.id === status) ? status : null,
-			id: Number.isInteger(id) && id > 0 ? id : null
+			id: Number.isInteger(id) && id > 0 ? id : null,
+			query: (params.get('q') ?? '').slice(0, 100),
+			oldestFirst: params.get('sort') === 'oldest'
 		};
 	});
 
@@ -31,6 +35,8 @@
 	let openId = $state(linked.id);
 	/** The case whose pin is highlighted (popup open, or its row hovered). @type {number | null} */
 	let activeId = $state(null);
+	let query = $state(linked.query);
+	let oldestFirst = $state(linked.oldestFirst);
 
 	/** Keeps the address bar in step without adding history entries or re-running the loader. */
 	function sync() {
@@ -40,6 +46,10 @@
 		else url.searchParams.delete('status');
 		if (openId) url.searchParams.set('case', String(openId));
 		else url.searchParams.delete('case');
+		if (query.trim()) url.searchParams.set('q', query.trim());
+		else url.searchParams.delete('q');
+		if (oldestFirst) url.searchParams.set('sort', 'oldest');
+		else url.searchParams.delete('sort');
 		if (url.search !== location.search) goto(url, { shallow: true, replace: true });
 	}
 
@@ -54,6 +64,20 @@
 		openId = id;
 		sync();
 	}
+
+	/** @type {ReturnType<typeof setTimeout> | undefined} */
+	let typing;
+	/** While typing, update the address bar once the typing pauses. */
+	function syncSoon() {
+		clearTimeout(typing);
+		typing = setTimeout(sync, 300);
+	}
+
+	function flipOrder() {
+		oldestFirst = !oldestFirst;
+		sync();
+	}
+
 	/** @type {SlopMap | undefined} */
 	let map = $state();
 
@@ -62,10 +86,25 @@
 	// A pasted link to the map previews with the most recent case's photo.
 	let cover = $derived(imageUrl(data.cases.find((c) => c.before_key)?.before_key));
 
-	let shown = $derived(filter ? data.cases.filter((c) => c.status === filter) : data.cases);
+	// Search matches every typed word against the case number, name, place, diagnosis and kind.
+	let terms = $derived(query.toLowerCase().split(/\s+/).filter(Boolean));
+	let matching = $derived(
+		terms.length
+			? data.cases.filter((c) => {
+					const text =
+						`${caseNo(c.id)} ${c.title} ${c.place} ${c.diagnosis} ${kindLabel(c.kind)}`.toLowerCase();
+					return terms.every((term) => text.includes(term));
+				})
+			: data.cases
+	);
+	// Cases arrive newest first.
+	let shown = $derived.by(() => {
+		const list = filter ? matching.filter((c) => c.status === filter) : matching;
+		return oldestFirst ? [...list].reverse() : list;
+	});
 	let counts = $derived(
 		Object.fromEntries(
-			STATUSES.map((s) => [s.id, data.cases.filter((c) => c.status === s.id).length])
+			STATUSES.map((s) => [s.id, matching.filter((c) => c.status === s.id).length])
 		)
 	);
 </script>
@@ -94,7 +133,7 @@
 		<div class="filters" role="group" aria-label="Filter cases by status">
 			<button aria-pressed={filter === null} onclick={() => setFilter(null)}>
 				<span class="name">All</span>
-				<span class="count">{data.cases.length}</span>
+				<span class="count">{matching.length}</span>
 			</button>
 			{#each STATUSES as s}
 				<button
@@ -107,6 +146,23 @@
 				</button>
 			{/each}
 		</div>
+
+		{#if data.cases.length}
+			<div class="tools">
+				<label class="label" for="q">Search</label>
+				<input
+					id="q"
+					type="search"
+					maxlength="100"
+					autocomplete="off"
+					bind:value={query}
+					oninput={syncSoon}
+				/>
+				<button onclick={flipOrder} aria-label="Order: {oldestFirst ? 'oldest' : 'newest'} first">
+					{oldestFirst ? 'Oldest' : 'Newest'}
+				</button>
+			</div>
+		{/if}
 
 		{#if shown.length}
 			<ul>
@@ -153,7 +209,7 @@
 			</ul>
 		{:else}
 			<div class="empty">
-				<p class="label">{data.cases.length ? 'No cases with that status' : 'No cases yet'}</p>
+				<p class="label">{data.cases.length ? 'No cases match' : 'No cases yet'}</p>
 				{#if !data.cases.length}
 					<a class="btn" href={data.admin ? '/admit' : '/login?next=/admit'}>New case</a>
 				{/if}
@@ -237,6 +293,53 @@
 	.filters button:hover :global(.shape *),
 	.filters button[aria-pressed='true'] :global(.shape *) {
 		stroke: var(--bg);
+	}
+
+	/* Search and order share one row under the filters. */
+	.tools {
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr) auto;
+		align-items: stretch;
+		height: 40px;
+		padding-left: var(--gutter);
+		border-bottom: var(--rule);
+	}
+	.tools label {
+		display: flex;
+		align-items: center;
+		padding-right: 10px;
+	}
+	.tools input {
+		min-width: 0;
+		font: inherit;
+		/* 16px keeps phones from zooming the page when the field is focused. */
+		font-size: 16px;
+		color: var(--ink);
+		background: var(--bg);
+		border: none;
+		border-radius: 0;
+		padding: 0 8px 0 0;
+	}
+	.tools button {
+		font: inherit;
+		font-size: 11px;
+		font-weight: 700;
+		text-transform: uppercase;
+		padding: 0 12px;
+		border: none;
+		border-left: var(--rule);
+		border-radius: 0;
+		background: var(--bg);
+		color: var(--ink);
+		cursor: pointer;
+	}
+	.tools button:hover {
+		background: var(--ink);
+		color: var(--bg);
+	}
+	.tools input:focus-visible,
+	.tools button:focus-visible {
+		outline-offset: -3px;
 	}
 
 	ul {
