@@ -30,7 +30,8 @@ Light and dark: the app follows the system setting on a first visit, and the tog
 header remembers a manual choice (the same behaviour as klevecz.net).
 
 Anyone can browse the map and the case files. Only the holder of the admin key can admit,
-edit or delete cases.
+edit or delete cases. Five wrong keys from one address lock sign-in for that address for 15
+minutes; that slows guessing but is no substitute for a long random key.
 
 ## Stack
 

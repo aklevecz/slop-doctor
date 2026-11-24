@@ -38,24 +38,65 @@ export async function isAdmin(event) {
 	return same(cookie, await sessionToken(key));
 }
 
+// Guessing is slowed down per client: after MAX_FAILURES wrong keys inside WINDOW, further
+// tries from that address are refused until the oldest one ages out. There is deliberately no
+// limit across all addresses, since that would let anyone lock the owner out.
+const MAX_FAILURES = 5;
+const WINDOW = 15 * 60 * 1000;
+
+/** A stable, non-reversible stand-in for the client's address. @param {import('@sveltejs/kit').RequestEvent} event @param {string} key */
+async function clientHash(event, key) {
+	let address = 'unknown';
+	try {
+		address = event.getClientAddress() || 'unknown';
+	} catch {
+		// no address available (some local setups)
+	}
+	return sessionToken(`client:${key}:${address}`);
+}
+
 /**
  * Checks the typed key and, if it matches, starts a session.
  * @param {import('@sveltejs/kit').RequestEvent} event
  * @param {string} attempt
+ * @returns {Promise<{ ok: true } | { ok: false, locked: boolean, minutes: number }>}
  */
 export async function signIn(event, attempt) {
 	const key = adminKey();
-	if (!key) return false;
+	if (!key) return { ok: false, locked: false, minutes: 0 };
+
+	const who = await clientHash(event, key);
+	const now = Date.now();
+	const recent = await env.DB.prepare(
+		`SELECT COUNT(*) AS n, MIN(at) AS oldest FROM login_failures WHERE who = ? AND at > ?`
+	)
+		.bind(who, now - WINDOW)
+		.first();
+	const failures = Number(recent?.n ?? 0);
+	if (failures >= MAX_FAILURES) {
+		// Refused without looking at the key, so a locked-out guesser learns nothing.
+		const wait = Number(recent?.oldest ?? now) + WINDOW - now;
+		return { ok: false, locked: true, minutes: Math.max(1, Math.ceil(wait / 60000)) };
+	}
+
 	// Compare hashes so the check doesn't leak the key's length.
 	const [expected, given] = await Promise.all([sessionToken(key), sessionToken(attempt)]);
-	if (!same(expected, given)) return false;
+	if (!same(expected, given)) {
+		await env.DB.batch([
+			env.DB.prepare(`DELETE FROM login_failures WHERE at <= ?`).bind(now - WINDOW),
+			env.DB.prepare(`INSERT INTO login_failures (who, at) VALUES (?, ?)`).bind(who, now)
+		]);
+		return { ok: false, locked: failures + 1 >= MAX_FAILURES, minutes: WINDOW / 60000 };
+	}
+
+	await env.DB.prepare(`DELETE FROM login_failures WHERE who = ?`).bind(who).run();
 	event.cookies.set(COOKIE, expected, {
 		path: '/',
 		httpOnly: true,
 		sameSite: 'lax',
 		maxAge: MAX_AGE
 	});
-	return true;
+	return { ok: true };
 }
 
 /** @param {import('@sveltejs/kit').RequestEvent} event */

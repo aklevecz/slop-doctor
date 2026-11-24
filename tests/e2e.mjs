@@ -985,6 +985,48 @@ async function main() {
 			(await ctx.request.get(B + '/admit', { maxRedirects: 0 })).status() === 303
 		);
 
+		// ----- sign-in rate limit (last, because it locks this machine's address out) -----
+		const tryKey = async (
+			/** @type {string} */ key,
+			/** @type {Record<string, string>} */ headers = {}
+		) =>
+			(
+				await (
+					await anon.request.post(B + '/login', {
+						headers: { origin: B, ...headers },
+						form: { key }
+					})
+				).text()
+			).slice(0, 200);
+		const replies = [];
+		for (let i = 0; i < 5; i++) replies.push(await tryKey(`wrong-${i}`));
+		ok(
+			'the first wrong keys are simply rejected',
+			replies.slice(0, 4).every((r) => r.includes('"status":401') && r.includes('didn’t match')),
+			replies[0]
+		);
+		ok(
+			'the fifth wrong key locks sign-in for that address',
+			replies[4].includes('"status":429') && /Too many wrong keys.*15 minutes/.test(replies[4]),
+			replies[4]
+		);
+		const locked = await tryKey(KEY);
+		ok(
+			'while locked, even the right key is refused',
+			locked.includes('"status":429') && /Try again in \d+ minutes?/.test(locked),
+			locked
+		);
+		ok(
+			'someone already signed in elsewhere is unaffected by the lock',
+			(await ctx.request.get(B + '/')).status() === 200
+		);
+		if (dev) {
+			console.log('skip per-address check (the dev server cannot be given another client address)');
+		} else {
+			const elsewhere = await tryKey(KEY, { 'cf-connecting-ip': '203.0.113.9' });
+			ok('another address can still sign in', elsewhere.includes('"type":"redirect"'), elsewhere);
+		}
+
 		ok('no browser errors', errors.length === 0, errors.join(' | '));
 	} finally {
 		await browser.close();

@@ -12,8 +12,13 @@ export function load({ locals, url }) {
 export const actions = {
 	default: async (event) => {
 		const fd = await event.request.formData();
-		const ok = await signIn(event, String(fd.get('key') ?? ''));
-		if (!ok) return fail(401, { error: 'That key didn’t match.' });
+		const result = await signIn(event, String(fd.get('key') ?? ''));
+		if (!result.ok) {
+			const wait = `${result.minutes} minute${result.minutes === 1 ? '' : 's'}`;
+			return result.locked
+				? fail(429, { error: `Too many wrong keys. Try again in ${wait}.` })
+				: fail(401, { error: 'That key didn’t match.' });
+		}
 		redirect(303, safeNext(String(fd.get('next') ?? '')));
 	}
 };
