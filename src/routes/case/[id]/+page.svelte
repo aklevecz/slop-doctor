@@ -115,6 +115,7 @@
 										</span>
 										<span class="label">Attempt {i + 1} · {formatDate(a.attempted_on)}</span>
 										{#if data.admin}
+											<a class="label edit" href="/case/{c.id}/attempt/{a.id}">Edit</a>
 											<form
 												method="POST"
 												action="?/deleteAttempt"
@@ -252,6 +253,9 @@
 		display: grid;
 		gap: 6px;
 		min-width: 0;
+	}
+	.edit {
+		color: var(--ink);
 	}
 	.remove {
 		font-family: inherit;

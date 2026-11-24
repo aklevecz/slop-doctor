@@ -446,6 +446,73 @@ async function main() {
 			((await page.locator('.frame').getAttribute('style')) ?? '').includes('20%')
 		);
 		await design(page, 'case (cured)');
+
+		// ----- editing attempts in place -----
+		const row = (/** @type {number} */ n) => page.locator('.attempts li').nth(n - 1);
+		const saveAttempt = async () => {
+			await page.click('.actions button.btn');
+			await page.waitForURL(/\/case\/\d+$/);
+			await page.waitForSelector('.attempts li');
+		};
+		await row(1).locator('.edit').click();
+		await page.waitForURL(/\/case\/\d+\/attempt\/\d+$/);
+		await settle(page);
+		ok(
+			'edit attempt: form pre-filled with the saved attempt',
+			(await page.inputValue('#notes')).includes('manual patch') &&
+				(await page.inputValue('#worked')) === '0' &&
+				/edit attempt 1/i.test(await page.locator('h1').innerText())
+		);
+		await design(page, 'edit attempt');
+		await page.fill('#notes', 'Patched by hand. Fingers still fused.');
+		await saveAttempt();
+		ok(
+			'edit attempt: changed notes are saved in place',
+			(await row(1).innerText()).includes('Fingers still fused') &&
+				(await page.locator('.attempts li').count()) === 3
+		);
+
+		const oldAttemptImage = await row(2).locator('.thumb img').getAttribute('src');
+		await row(2).locator('.edit').click();
+		await page.waitForSelector('#image');
+		await settle(page);
+		ok(
+			'edit attempt: the saved image is shown',
+			(await page.locator('.preview').getAttribute('src')) === oldAttemptImage
+		);
+		await page.setInputFiles('#image', fixtures + 'south-gps.jpg');
+		await page.waitForFunction(
+			(old) => document.querySelector('.preview')?.getAttribute('src') !== old,
+			oldAttemptImage
+		);
+		await saveAttempt();
+		ok(
+			'edit attempt: a replaced image removes the old one from storage',
+			(await row(2).locator('.thumb img').getAttribute('src')) !== oldAttemptImage &&
+				(await ctx.request.get(B + oldAttemptImage)).status() === 404
+		);
+
+		await row(3).locator('.edit').click();
+		await page.waitForSelector('#image');
+		await settle(page);
+		await page.selectOption('#worked', '0');
+		await saveAttempt();
+		ok(
+			'edit attempt: un-marking the fix puts the case back In treatment',
+			(await status()) === 'in treatment'
+		);
+		await row(3).locator('.edit').click();
+		await page.waitForSelector('#image');
+		await settle(page);
+		await page.selectOption('#worked', '1');
+		await saveAttempt();
+		ok('edit attempt: marking it fixed again cures the case', (await status()) === 'cured');
+		ok(
+			'an attempt that does not belong to the case is a 404',
+			(await ctx.request.get(B + `/case/${id1}/attempt/999999`)).status() === 404 &&
+				(await ctx.request.get(B + `/case/${id3}/attempt/1`)).status() === 404
+		);
+
 		const shownBefore = await page.locator('.compare img').first().getAttribute('src');
 		await page.locator('.attempts li').nth(1).locator('.thumb').click();
 		ok(
@@ -892,6 +959,13 @@ async function main() {
 			(await post(`/case/${id1}/attempt`, { attempted_on: '2026-11-01', notes: 'x' })).includes(
 				'"status":401'
 			)
+		);
+		ok(
+			'visitor cannot edit an attempt',
+			(await post(`/case/${id1}/attempt/1`, { attempted_on: '2026-11-01', notes: 'x' })).includes(
+				'"status":401'
+			) &&
+				(await anon.request.get(B + `/case/${id1}/attempt/1`, { maxRedirects: 0 })).status() === 303
 		);
 		ok(
 			'visitor cannot delete an attempt',

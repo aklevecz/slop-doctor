@@ -112,7 +112,7 @@ deploying.
 
 - `src/routes/+page.svelte` — the map and case list
 - `src/routes/case/[id]` — a case file with its treatment log; `edit/` corrects the record,
-  `attempt/` logs a fix attempt
+  `attempt/` logs a fix attempt and `attempt/[attempt]` edits one
 - `src/routes/admit` — intake form for a new case
 - `src/routes/login`, `logout` — admin session (a cookie derived from `ADMIN_KEY`)
 - `src/routes/img/[...key]` — serves photos from R2
