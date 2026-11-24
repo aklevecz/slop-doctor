@@ -28,6 +28,9 @@ between newest and oldest first. Map views are linkable: `/?status=cured` opens 
 filtered, `/?q=menu` searched, `/?sort=oldest` reordered, and `/?case=7` with that case's
 popup showing. The address bar follows along as you filter, search and click.
 
+Documented cases are also published as an Atom feed at `/feed.xml`, and `/sitemap.xml`
+lists every case page for search engines.
+
 Light and dark: the app follows the system setting on a first visit, and the toggle in the
 header remembers a manual choice (the same behaviour as klevecz.net).
 
@@ -118,6 +121,8 @@ deploying.
 - `src/routes/admit` — intake form for a new case
 - `src/routes/login`, `logout` — admin session (a cookie derived from `ADMIN_KEY`)
 - `src/routes/img/[...key]` — serves photos from R2
+- `src/routes/feed.xml`, `sitemap.xml`, `robots.txt` — an Atom feed of recently changed
+  cases, and a sitemap for search engines
 - `src/lib/server/` — D1/R2 access, form validation, auth
 - `migrations/` — D1 schema
 - `tests/` — unit tests, the browser suite and its fixtures

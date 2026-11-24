@@ -989,6 +989,79 @@ async function main() {
 			bare['og:description'] === 'Spotted · Other',
 			bare['og:description']
 		);
+		// ----- feed, sitemap, robots -----
+		await visitor.goto(B + '/');
+		/** Fetches an XML document in the browser and reports what a strict parser makes of it. */
+		const readXml = (/** @type {string} */ path) =>
+			visitor.evaluate(async (path) => {
+				const res = await fetch(path);
+				const doc = new DOMParser().parseFromString(await res.text(), 'application/xml');
+				const all = (/** @type {string} */ tag) => [...doc.getElementsByTagName(tag)];
+				return {
+					type: res.headers.get('content-type') ?? '',
+					wellFormed: all('parsererror').length === 0,
+					root: doc.documentElement.localName,
+					titles: all('entry').map((e) => e.getElementsByTagName('title')[0]?.textContent ?? ''),
+					links: all('entry').map(
+						(e) => e.querySelector('link[rel="alternate"]')?.getAttribute('href') ?? ''
+					),
+					enclosures: all('entry').map(
+						(e) => e.querySelector('link[rel="enclosure"]')?.getAttribute('href') ?? ''
+					),
+					summaries: all('summary').map((e) => e.textContent ?? ''),
+					locs: all('loc').map((e) => e.textContent ?? '')
+				};
+			}, path);
+		const feed = await readXml('/feed.xml');
+		ok(
+			'feed: well-formed Atom with one entry per case',
+			feed.wellFormed &&
+				feed.root === 'feed' &&
+				feed.type.startsWith('application/atom+xml') &&
+				feed.titles.length === 3,
+			JSON.stringify(feed).slice(0, 300)
+		);
+		ok(
+			'feed: markup in a case name survives as text',
+			feed.titles.some((t) => /^\d{3} Six-fingered barista <b>poster<\/b>$/.test(t)),
+			feed.titles.join(' | ')
+		);
+		ok(
+			'feed: entries link to their case and photo with absolute URLs',
+			feed.links.every((l) => l.startsWith(B + '/case/')) &&
+				feed.enclosures.every((l) => l.startsWith(B + '/img/')),
+			feed.links.concat(feed.enclosures).join(' ')
+		);
+		ok(
+			'feed: summaries carry the status and the diagnosis',
+			feed.summaries.some(
+				(t) => t.startsWith('Cured · Poster or flyer') && t.includes('Hands melt into the cup.')
+			),
+			feed.summaries.join(' | ')
+		);
+		const sitemap = await readXml('/sitemap.xml');
+		ok(
+			'sitemap: lists the map and every case',
+			sitemap.wellFormed &&
+				sitemap.root === 'urlset' &&
+				sitemap.locs.length === 4 &&
+				sitemap.locs[0] === B + '/' &&
+				sitemap.locs.includes(`${B}/case/${id1}`),
+			sitemap.locs.join(' ')
+		);
+		const robots = await (await anon.request.get(B + '/robots.txt')).text();
+		ok(
+			'robots.txt points at the sitemap and away from sign-in pages',
+			robots.includes(`Sitemap: ${B}/sitemap.xml`) && robots.includes('Disallow: /login'),
+			robots
+		);
+		ok(
+			'pages advertise the feed',
+			(await visitor
+				.locator('link[rel="alternate"][type="application/atom+xml"]')
+				.getAttribute('href')) === '/feed.xml'
+		);
+
 		const front = await meta('/');
 		ok(
 			'home preview: title, description and the newest case photo',

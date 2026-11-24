@@ -18,6 +18,10 @@
 	}
 </script>
 
+<svelte:head>
+	<link rel="alternate" type="application/atom+xml" title="Slop Doctor" href="/feed.xml" />
+</svelte:head>
+
 <header class:admin={data.admin}>
 	<a class="brand" href="/">
 		<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
