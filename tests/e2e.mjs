@@ -563,6 +563,80 @@ async function main() {
 		await page.locator('.filters button').nth(3).click();
 		await page.waitForTimeout(300);
 		ok('filter toggles back off', (await page.locator('aside li').count()) === 3);
+		// ----- linkable views -----
+		const query = () => new URL(page.url()).search;
+		const entries = await page.evaluate(() => history.length);
+		await page.locator('.filters button').nth(3).click();
+		await page.waitForFunction(() => location.search === '?status=cured');
+		ok('picking a filter puts it in the address bar', query() === '?status=cured', query());
+		ok(
+			'filtering adds no history entries',
+			(await page.evaluate(() => history.length)) === entries
+		);
+		await page.goto(B + '/?status=cured');
+		await page.waitForSelector('.sd-pin');
+		ok(
+			'a linked filter is applied on arrival',
+			(await page.locator('aside li').count()) === 1 &&
+				/cured/i.test(await page.locator('.filters button[aria-pressed=true]').innerText())
+		);
+		const serverRendered = await (await ctx.request.get(B + '/?status=cured')).text();
+		ok(
+			'a linked filter is applied before JavaScript runs',
+			(serverRendered.match(/<li[\s>]/g) ?? []).length === 1
+		);
+		await page.locator('.filters button').first().click();
+		await page.waitForFunction(() => location.search === '');
+		ok('clearing the filter clears the address bar', query() === '');
+
+		await page.locator('aside li .locate').first().click();
+		await page.waitForSelector('.sd-popup');
+		await page.waitForFunction(() => /^\?case=\d+$/.test(location.search));
+		const linkedCase = query();
+		ok('opening a case on the map puts it in the address bar', true);
+		const linkedStatus = (await page.locator('.sd-popup .badge').innerText()).toLowerCase();
+		const sameStatus = linkedStatus === 'cured' ? 3 : linkedStatus === 'spotted' ? 1 : 2;
+		await page.locator('.filters button').nth(sameStatus).click();
+		await page.waitForFunction(() => location.search.includes('status='));
+		await page.waitForTimeout(300);
+		ok(
+			'the open case stays open when a filter still includes it',
+			(await page.locator('.sd-popup').count()) === 1 && query().includes(linkedCase.slice(1))
+		);
+		await page
+			.locator('.filters button')
+			.nth(sameStatus === 3 ? 1 : 3)
+			.click();
+		await page.waitForFunction(() => !location.search.includes('case='));
+		// Popups fade out before they leave the page.
+		await page.waitForSelector('.sd-popup', { state: 'detached', timeout: 3000 }).catch(() => {});
+		ok(
+			'the open case closes when a filter hides it',
+			(await page.locator('.sd-popup').count()) === 0
+		);
+
+		await page.goto(B + '/' + linkedCase);
+		await page.waitForSelector('.sd-popup');
+		ok(
+			'a linked case opens its popup on arrival',
+			(await page.locator('.sd-pin.is-active').count()) === 1 && query() === linkedCase
+		);
+		await page.locator('.leaflet-container').click({ position: { x: 40, y: 40 } });
+		await page.waitForFunction(() => location.search === '');
+		await page.waitForSelector('.sd-popup', { state: 'detached', timeout: 3000 }).catch(() => {});
+		ok(
+			'closing the popup clears it from the address bar',
+			(await page.locator('.sd-popup').count()) === 0
+		);
+		await page.goto(B + '/?status=bogus&case=999999');
+		await page.waitForSelector('.sd-pin');
+		await page.waitForFunction(() => !location.search.includes('case='));
+		ok(
+			'an unknown filter or case in a link is ignored',
+			(await page.locator('aside li').count()) === 3 &&
+				(await page.locator('.sd-popup').count()) === 0
+		);
+
 		await page.locator('aside li a').first().hover();
 		ok(
 			'hovering a row highlights its pin',

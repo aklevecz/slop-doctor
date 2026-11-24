@@ -1,6 +1,6 @@
 <script>
 	import 'leaflet/dist/leaflet.css';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import {
 		TILE_ATTRIBUTION,
 		TILE_URL,
@@ -11,9 +11,25 @@
 	} from '#lib/meta.js';
 
 	/**
-	 * @type {{ cases: import('#lib/meta.js').Case[], activeId?: number | null, popups?: boolean, singleZoom?: number }}
+	 * @type {{
+	 *   cases: import('#lib/meta.js').Case[],
+	 *   activeId?: number | null,
+	 *   popups?: boolean,
+	 *   singleZoom?: number,
+	 *   initialId?: number | null,
+	 *   onpopup?: (id: number | null) => void
+	 * }}
 	 */
-	let { cases, activeId = $bindable(null), popups = true, singleZoom = 15 } = $props();
+	let {
+		cases,
+		activeId = $bindable(null),
+		popups = true,
+		singleZoom = 15,
+		// A case to open as soon as its pin is on the map (from a link).
+		initialId = null,
+		// Told which case's popup is open, or null when it closes.
+		onpopup
+	} = $props();
 
 	/** @type {HTMLDivElement} */
 	let el;
@@ -26,6 +42,10 @@
 	/** @type {Map<number, import('leaflet').Marker>} */
 	const markers = new Map();
 	let ready = $state(false);
+	let drawnOnce = false;
+	let redrawing = false;
+	/** The case whose popup is open. @type {number | null} */
+	let openId = null;
 
 	onMount(() => {
 		let gone = false;
@@ -72,9 +92,18 @@
 
 	// Redraw the pins whenever the set of cases changes (e.g. a filter).
 	$effect(() => {
-		if (!ready || !L || !map || !layer) return;
+		if (!ready) return;
 		const list = cases;
+		// Only the list above should re-run this; nothing the drawing touches should.
+		untrack(() => draw(list));
+	});
+
+	/** @param {import('#lib/meta.js').Case[]} list */
+	function draw(list) {
+		if (!L || !map || !layer) return;
+		redrawing = true;
 		layer.clearLayers();
+		redrawing = false;
 		markers.clear();
 		for (const c of list) {
 			const marker = L.marker([c.lat, c.lng], {
@@ -89,9 +118,19 @@
 			});
 			if (popups) {
 				marker.bindPopup(() => popupNode(c), { closeButton: false, maxWidth: 200 });
-				marker.on('popupopen', () => (activeId = c.id));
+				marker.on('popupopen', () => {
+					activeId = c.id;
+					if (openId !== c.id) {
+						openId = c.id;
+						onpopup?.(c.id);
+					}
+				});
 				marker.on('popupclose', () => {
 					if (activeId === c.id) activeId = null;
+					// Redrawing the pins closes popups too; that isn't the viewer closing one.
+					if (redrawing) return;
+					openId = null;
+					onpopup?.(null);
 				});
 			}
 			marker.addTo(layer);
@@ -102,7 +141,21 @@
 		} else if (list.length > 1) {
 			map.fitBounds(L.latLngBounds(list.map((c) => [c.lat, c.lng])).pad(0.2), { maxZoom: 16 });
 		}
-	});
+
+		// Carry the open popup across the redraw. On the first draw that is the linked case.
+		const first = !drawnOnce;
+		drawnOnce = true;
+		const want = first ? initialId : openId;
+		const marker = want === null ? undefined : markers.get(want);
+		if (marker && popups) {
+			if (first) focus(/** @type {number} */ (want));
+			else marker.openPopup();
+		} else if (want !== null) {
+			// The case it pointed at isn't on the map (filtered out, or a bad link).
+			openId = null;
+			onpopup?.(null);
+		}
+	}
 
 	// Enlarge the pin for whichever case is highlighted.
 	$effect(() => {

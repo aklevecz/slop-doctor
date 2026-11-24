@@ -1,4 +1,7 @@
 <script>
+	import { goto } from '$app/navigation';
+	import { page } from '$app/state';
+	import { untrack } from 'svelte';
 	import SlopMap from '#lib/components/SlopMap.svelte';
 	import {
 		STATUSES,
@@ -12,10 +15,45 @@
 
 	let { data } = $props();
 
+	// The view is linkable: ?status=cured narrows the list, ?case=7 opens that case's popup.
+	const linked = untrack(() => {
+		const status = page.url.searchParams.get('status');
+		const id = Number(page.url.searchParams.get('case'));
+		return {
+			status: STATUSES.some((s) => s.id === status) ? status : null,
+			id: Number.isInteger(id) && id > 0 ? id : null
+		};
+	});
+
 	/** @type {string | null} */
-	let filter = $state(null);
-	/** @type {number | null} */
+	let filter = $state(linked.status);
+	/** The case whose popup is open. @type {number | null} */
+	let openId = $state(linked.id);
+	/** The case whose pin is highlighted (popup open, or its row hovered). @type {number | null} */
 	let activeId = $state(null);
+
+	/** Keeps the address bar in step without adding history entries or re-running the loader. */
+	function sync() {
+		// Read the real address: a shallow navigation doesn't update `page.url`.
+		const url = new URL(location.href);
+		if (filter) url.searchParams.set('status', filter);
+		else url.searchParams.delete('status');
+		if (openId) url.searchParams.set('case', String(openId));
+		else url.searchParams.delete('case');
+		if (url.search !== location.search) goto(url, { shallow: true, replace: true });
+	}
+
+	/** @param {string | null} status */
+	function setFilter(status) {
+		filter = status;
+		sync();
+	}
+
+	/** @param {number | null} id */
+	function setOpen(id) {
+		openId = id;
+		sync();
+	}
 	/** @type {SlopMap | undefined} */
 	let map = $state();
 
@@ -54,7 +92,7 @@
 		<h1 class="sr-only">Cases</h1>
 
 		<div class="filters" role="group" aria-label="Filter cases by status">
-			<button aria-pressed={filter === null} onclick={() => (filter = null)}>
+			<button aria-pressed={filter === null} onclick={() => setFilter(null)}>
 				<span class="name">All</span>
 				<span class="count">{data.cases.length}</span>
 			</button>
@@ -62,7 +100,7 @@
 				<button
 					class="s-{s.id}"
 					aria-pressed={filter === s.id}
-					onclick={() => (filter = filter === s.id ? null : s.id)}
+					onclick={() => setFilter(filter === s.id ? null : s.id)}
 				>
 					<span class="name">{@html shapeSvg(s.id)}{s.label}</span>
 					<span class="count">{counts[s.id]}</span>
@@ -124,7 +162,7 @@
 	</aside>
 
 	<div class="mapwrap">
-		<SlopMap bind:this={map} cases={shown} bind:activeId />
+		<SlopMap bind:this={map} cases={shown} bind:activeId initialId={linked.id} onpopup={setOpen} />
 	</div>
 </main>
 
