@@ -103,6 +103,13 @@ function audit() {
 	/** @type {string[]} */
 	const bad = [];
 	const seen = new Set();
+	// Resolve the two theme colours to the form computed styles use.
+	const probe = document.body.appendChild(document.createElement('i'));
+	probe.style.color = 'var(--ink)';
+	const ink = getComputedStyle(probe).color;
+	probe.style.color = 'var(--bg)';
+	const paper = getComputedStyle(probe).color;
+	probe.remove();
 	const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
 	while (walker.nextNode()) {
 		const node = walker.currentNode;
@@ -114,8 +121,10 @@ function audit() {
 		const box = el.getBoundingClientRect();
 		if (!box.width || !box.height) continue;
 		const style = getComputedStyle(el);
-		const [r, g, b] = (style.color.match(/[\d.]+/g) ?? []).map(Number);
-		const blackOrWhite = (r === 0 && g === 0 && b === 0) || (r === 255 && g === 255 && b === 255);
+		// Text is the ink colour or the background colour (on inverted buttons), or plain
+		// black where it sits on a status colour.
+		const allowed = [ink, paper, 'rgb(0, 0, 0)'];
+		const blackOrWhite = allowed.includes(style.color);
 		let opacity = 1;
 		for (let e = /** @type {Element | null} */ (el); e; e = e.parentElement) {
 			opacity *= Number(getComputedStyle(e).opacity);
@@ -702,6 +711,90 @@ async function main() {
 			await settle(mobile);
 			await design(mobile, `phone, ${name}`);
 		}
+		// ----- dark mode -----
+		const night = await context(1280, 800, { colorScheme: 'dark' });
+		await night.addCookies(await ctx.cookies());
+		const dark = await night.newPage();
+		watch(dark);
+		const mode = (/** @type {import('playwright').Page} */ p) =>
+			p.evaluate(() => ({
+				mode: document.documentElement.dataset.mode,
+				bg: getComputedStyle(document.body).backgroundColor,
+				ink: getComputedStyle(document.body).color
+			}));
+		await dark.goto(B + '/');
+		await dark.waitForSelector('.sd-pin');
+		await settle(dark);
+		const arrived = await mode(dark);
+		ok(
+			'dark mode follows the system setting on a first visit',
+			arrived.mode === 'dark' &&
+				arrived.bg === 'rgb(17, 17, 17)' &&
+				arrived.ink === 'rgb(245, 245, 242)',
+			JSON.stringify(arrived)
+		);
+		ok(
+			'dark mode: map tiles are inverted greyscale',
+			/grayscale\(1\).*invert\(1\)/.test(
+				await dark.evaluate(
+					() =>
+						getComputedStyle(/** @type {Element} */ (document.querySelector('.leaflet-tile-pane')))
+							.filter
+				)
+			)
+		);
+		ok(
+			'dark mode: text on a status colour stays black',
+			(await dark.evaluate(
+				() =>
+					getComputedStyle(/** @type {Element} */ (document.querySelector('aside .badge'))).color
+			)) === 'rgb(0, 0, 0)'
+		);
+		const credit = await dark.evaluate(() => {
+			const style = getComputedStyle(
+				/** @type {Element} */ (document.querySelector('.leaflet-control-attribution'))
+			);
+			return { bg: style.backgroundColor, ink: style.color };
+		});
+		ok(
+			'dark mode: the map credit is light text on a dark background',
+			/17,? 17,? 17|0\.0666/.test(credit.bg) && credit.ink === 'rgb(245, 245, 242)',
+			JSON.stringify(credit)
+		);
+		await design(dark, 'dark, home');
+		await dark.locator('aside li .locate').first().click();
+		await dark.waitForSelector('.sd-popup');
+		await settle(dark);
+		await design(dark, 'dark, home (popup open)');
+		for (const [name, path, ready] of [
+			['case', `/case/${id1}`, '.minimap .sd-pin'],
+			['new case', '/admit', '.picker.leaflet-container'],
+			['new attempt', `/case/${id1}/attempt`, '#image']
+		]) {
+			await dark.goto(B + path);
+			await dark.waitForSelector(ready);
+			await settle(dark);
+			await design(dark, `dark, ${name}`);
+		}
+		await dark.click('header .mode');
+		const switched = await mode(dark);
+		ok(
+			'the header toggle switches to light',
+			switched.mode === 'light' &&
+				switched.bg === 'rgb(255, 255, 255)' &&
+				switched.ink === 'rgb(0, 0, 0)',
+			JSON.stringify(switched)
+		);
+		await dark.reload();
+		await dark.waitForSelector('#image');
+		// Let the page hydrate before clicking the toggle again.
+		await settle(dark);
+		ok('the chosen mode is remembered across a reload', (await mode(dark)).mode === 'light');
+		await dark.click('header .mode');
+		await dark.goto(B + '/');
+		ok('and toggles back', (await mode(dark)).mode === 'dark');
+		ok('light is the default when the system is light', (await mode(page)).mode === 'light');
+
 		const narrow = await context(320, 640);
 		await narrow.addCookies(await ctx.cookies());
 		const tiny = await narrow.newPage();

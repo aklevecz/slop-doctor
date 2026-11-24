@@ -265,7 +265,7 @@
 		height: 52px;
 		object-fit: cover;
 		border: var(--rule);
-		background: #e9e9e9;
+		background: var(--blank);
 	}
 	.text {
 		min-width: 0;
