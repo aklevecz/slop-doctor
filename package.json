@@ -10,6 +10,8 @@
 		"#lib/*": "./src/lib/*"
 	},
 	"scripts": {
+		"setup": "node scripts/setup.mjs",
+		"seed": "node scripts/seed.mjs",
 		"dev": "vite dev",
 		"build": "NODE_OPTIONS= vite build",
 		"preview": "npm run build && wrangler dev",

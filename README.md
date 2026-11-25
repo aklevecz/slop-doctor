@@ -57,39 +57,31 @@ minutes; that slows guessing but is no substitute for a long random key.
 - Photos are resized to 2000px JPEGs in the browser before upload, which also strips their
   EXIF data. The only location stored is the pin you chose.
 
-## One-time setup
+## Run it locally
+
+Needs Node 22.17 or newer. Nothing here touches Cloudflare: the database and photos live in
+`.wrangler/` on your machine.
 
 ```sh
 cd slop-doctor
 npm install
-
-# 1. Create the D1 database, then paste the printed database_id into wrangler.jsonc
-npx wrangler d1 create slop_doctor
-
-# 2. Create the R2 bucket for photos
-npx wrangler r2 bucket create slop-doctor-images
-
-# 3. Apply the schema
-npm run db:migrate          # remote (deployed DB)
-npm run db:migrate:local    # local dev DB
-
-# 4. Set the admin key (the password you type on /login). Use a long random string.
-npx wrangler secret put ADMIN_KEY
-
-# For local dev, create .dev.vars from the example and set a key there:
-cp .dev.vars.example .dev.vars
+npm run setup          # creates .dev.vars and the local database; safe to re-run
+npm run seed           # optional: three demo cases so the map isn't empty
+npm run dev            # then open the URL it prints
 ```
+
+Sign in with the key in `.dev.vars` (`change-me` unless you edit it) to add and edit cases.
+The demo cases are named "Demo: …" and use placeholder photos; delete them from each case's
+Edit page, or remove `.wrangler/state` and run `npm run setup` again to start empty.
 
 ## Develop
 
 ```sh
-npm run db:migrate:local   # after pulling new files in migrations/
+npm run setup          # again after pulling new files in migrations/
 npm run dev            # Vite dev server with local D1 + R2 (stored under .wrangler/)
 npm run preview        # builds, then `wrangler dev`: the production build in the real Worker runtime
 npm run check          # type-check
 ```
-
-Local development never touches the deployed database or bucket.
 
 ## Test
 
@@ -110,12 +102,30 @@ machine without Chromium, run `npx playwright install chromium` once.
 
 ## Deploy
 
+One-time setup on your Cloudflare account:
+
+```sh
+# 1. Create the D1 database, then paste the printed database_id into wrangler.jsonc
+npx wrangler d1 create slop_doctor
+
+# 2. Create the R2 bucket for photos
+npx wrangler r2 bucket create slop-doctor-images
+
+# 3. Apply the schema to the deployed database
+npm run db:migrate
+
+# 4. Set the admin key (the password you type on /login). Use a long random string.
+npx wrangler secret put ADMIN_KEY
+```
+
+Then, each time:
+
 ```sh
 npm run deploy         # builds, then `wrangler deploy` → Cloudflare Worker
 ```
 
 The build copies `wrangler.jsonc` into its output, so put the real `database_id` in before
-deploying.
+deploying. Run `npm run db:migrate` again whenever a new file appears in `migrations/`.
 
 ## Layout
 
@@ -130,3 +140,4 @@ deploying.
 - `src/lib/server/` — D1/R2 access, form validation, auth
 - `migrations/` — D1 schema
 - `tests/` — unit tests, the browser suite and its fixtures
+- `scripts/` — `setup` (local database and `.dev.vars`) and `seed` (demo cases)
