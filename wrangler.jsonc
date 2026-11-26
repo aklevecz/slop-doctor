@@ -15,7 +15,7 @@
 		{
 			"binding": "DB",
 			"database_name": "slop_doctor",
-			"database_id": "REPLACE_WITH_D1_DATABASE_ID",
+			"database_id": "88b87cc7-c9fe-45d2-b83b-826a05e1e741",
 			"migrations_dir": "migrations"
 		}
 	],
