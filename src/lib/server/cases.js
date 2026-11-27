@@ -52,12 +52,13 @@ export async function listAttempts(db, caseId) {
 
 /**
  * Sets a case's status from its attempts: none = spotted, some but none worked = treating,
- * one worked = cured. Call after adding or removing an attempt.
+ * one worked = cured. Run it in the same batch as the change to the attempts, so both land
+ * together or not at all.
  * @param {D1Database} db
  * @param {number} caseId
  */
-export async function syncStatus(db, caseId) {
-	await db
+function syncStatusStatement(db, caseId) {
+	return db
 		.prepare(
 			`UPDATE cases SET updated_at = ?2, status = CASE
 				WHEN EXISTS (SELECT 1 FROM attempts WHERE case_id = ?1 AND worked = 1) THEN 'cured'
@@ -65,8 +66,7 @@ export async function syncStatus(db, caseId) {
 				ELSE 'spotted' END
 			 WHERE id = ?1`
 		)
-		.bind(caseId, Date.now())
-		.run();
+		.bind(caseId, Date.now());
 }
 
 /**
@@ -177,4 +177,179 @@ export async function putImage(bucket, caseId, slot, image) {
 export async function deleteImages(bucket, keys) {
 	const present = /** @type {string[]} */ (keys.filter(Boolean));
 	if (present.length) await bucket.delete(present);
+}
+
+// ---------- changes ----------
+// Shared by the web forms and the JSON API, so both save and delete the same way.
+// Each takes already-validated values; photos come from readImage.
+
+/** @typedef {ReturnType<typeof readCaseForm>['values']} CaseValues */
+/** @typedef {ReturnType<typeof readAttemptForm>['values']} AttemptValues */
+/** @typedef {{ body: ArrayBuffer, type: string, ext: string }} Image */
+
+/**
+ * Adds a case with its photo. Returns the new id, or null when the photo couldn't be stored
+ * (the case is then removed again, so nothing sits on the map without a photo).
+ * @param {Cloudflare.Env} env
+ * @param {CaseValues} values
+ * @param {Image} before
+ */
+export async function createCase(env, values, before) {
+	const now = Date.now();
+	const row = await env.DB.prepare(
+		`INSERT INTO cases (title, place, lat, lng, kind, status, spotted_on, diagnosis, created_at, updated_at)
+		 VALUES (?, ?, ?, ?, ?, 'spotted', ?, ?, ?, ?) RETURNING id`
+	)
+		.bind(
+			values.title,
+			values.place,
+			values.lat,
+			values.lng,
+			values.kind,
+			values.spotted_on,
+			values.diagnosis,
+			now,
+			now
+		)
+		.first();
+	const id = Number(row?.id);
+
+	/** @type {string | null} */
+	let key = null;
+	try {
+		key = await putImage(env.IMAGES, id, 'before', before);
+		await env.DB.prepare(`UPDATE cases SET before_key = ? WHERE id = ?`).bind(key, id).run();
+	} catch (err) {
+		console.error('Photo upload failed', err);
+		await env.DB.prepare(`DELETE FROM cases WHERE id = ?`).bind(id).run();
+		await deleteImages(env.IMAGES, [key]).catch(() => {});
+		return null;
+	}
+	return id;
+}
+
+/**
+ * Saves a case's fields and, if given, its new photo. Returns false when saving failed.
+ * @param {Cloudflare.Env} env
+ * @param {Case} existing
+ * @param {CaseValues} values
+ * @param {Image | null} before
+ */
+export async function updateCase(env, existing, values, before) {
+	let before_key = existing.before_key;
+	/** @type {string | null} */
+	let added = null;
+	try {
+		if (before) added = before_key = await putImage(env.IMAGES, existing.id, 'before', before);
+		await env.DB.prepare(
+			`UPDATE cases SET title = ?, place = ?, lat = ?, lng = ?, kind = ?, spotted_on = ?,
+			 diagnosis = ?, before_key = ?, updated_at = ? WHERE id = ?`
+		)
+			.bind(
+				values.title,
+				values.place,
+				values.lat,
+				values.lng,
+				values.kind,
+				values.spotted_on,
+				values.diagnosis,
+				before_key,
+				Date.now(),
+				existing.id
+			)
+			.run();
+	} catch (err) {
+		// The record still points at the old photo, so remove the new one.
+		console.error('Saving the case failed', err);
+		await deleteImages(env.IMAGES, [added]).catch(() => {});
+		return false;
+	}
+	// Only drop the old photo once the record points at the new one.
+	if (added) await deleteImages(env.IMAGES, [existing.before_key]);
+	return true;
+}
+
+/** Deletes a case, its attempts and all their photos. @param {Cloudflare.Env} env @param {Case} existing */
+export async function deleteCase(env, existing) {
+	const attempts = await listAttempts(env.DB, existing.id);
+	await env.DB.batch([
+		env.DB.prepare(`DELETE FROM attempts WHERE case_id = ?`).bind(existing.id),
+		env.DB.prepare(`DELETE FROM cases WHERE id = ?`).bind(existing.id)
+	]);
+	await deleteImages(env.IMAGES, [existing.before_key, ...attempts.map((a) => a.image_key)]);
+}
+
+/**
+ * Logs a fix attempt. Returns its id, or null when saving failed.
+ * @param {Cloudflare.Env} env
+ * @param {Case} c
+ * @param {AttemptValues} values
+ * @param {Image | null} image
+ */
+export async function addAttempt(env, c, values, image) {
+	/** @type {string | null} */
+	let image_key = null;
+	try {
+		if (image) image_key = await putImage(env.IMAGES, c.id, 'attempt', image);
+		// One batch is one transaction: the attempt and the status it implies land together,
+		// so on failure nothing is left pointing at the image removed below.
+		const [inserted] = await env.DB.batch([
+			env.DB.prepare(
+				`INSERT INTO attempts (case_id, attempted_on, worked, notes, image_key, created_at)
+				 VALUES (?, ?, ?, ?, ?, ?) RETURNING id`
+			).bind(c.id, values.attempted_on, values.worked, values.notes, image_key, Date.now()),
+			syncStatusStatement(env.DB, c.id)
+		]);
+		return Number(/** @type {{ id?: number }[]} */ (inserted.results)[0]?.id);
+	} catch (err) {
+		// Nothing points at the uploaded image, so remove it.
+		console.error('Saving the attempt failed', err);
+		await deleteImages(env.IMAGES, [image_key]).catch(() => {});
+		return null;
+	}
+}
+
+/**
+ * Saves an attempt and, if given, its new image. Returns false when saving failed.
+ * @param {Cloudflare.Env} env
+ * @param {Case} c
+ * @param {Attempt} attempt
+ * @param {AttemptValues} values
+ * @param {Image | null} image
+ */
+export async function updateAttempt(env, c, attempt, values, image) {
+	/** @type {string | null} */
+	let added = null;
+	try {
+		if (image) added = await putImage(env.IMAGES, c.id, 'attempt', image);
+		await env.DB.batch([
+			env.DB.prepare(
+				`UPDATE attempts SET attempted_on = ?, worked = ?, notes = ?, image_key = ? WHERE id = ?`
+			).bind(
+				values.attempted_on,
+				values.worked,
+				values.notes,
+				added ?? attempt.image_key,
+				attempt.id
+			),
+			syncStatusStatement(env.DB, c.id)
+		]);
+	} catch (err) {
+		// The record still points at the old image, so remove the new one.
+		console.error('Saving the attempt failed', err);
+		await deleteImages(env.IMAGES, [added]).catch(() => {});
+		return false;
+	}
+	// Only drop the old image once the record points at the new one.
+	if (added) await deleteImages(env.IMAGES, [attempt.image_key]);
+	return true;
+}
+
+/** Removes an attempt and its image. @param {Cloudflare.Env} env @param {Case} c @param {Attempt} attempt */
+export async function removeAttempt(env, c, attempt) {
+	await env.DB.batch([
+		env.DB.prepare(`DELETE FROM attempts WHERE id = ?`).bind(attempt.id),
+		syncStatusStatement(env.DB, c.id)
+	]);
+	await deleteImages(env.IMAGES, [attempt.image_key]);
 }

@@ -100,6 +100,34 @@ It uses its own database and bucket under `.wrangler/test-state`, wiped at the s
 run, and serves map tiles from a fixture, so it never touches dev data or the network. On a
 machine without Chromium, run `npx playwright install chromium` once.
 
+## JSON API
+
+The iOS app (`ios/`) uses a small JSON API. Reading is open to everyone; changes need the
+owner's token.
+
+| Request | Body | Reply |
+| --- | --- | --- |
+| `POST /api/session` | `{ key }` | `{ token }`, or 401/429 `{ error }` |
+| `GET /api/session` | | `{ admin }`: whether the bearer token still works |
+| `GET /api/cases` | | `{ cases }` |
+| `GET /api/cases/:id` | | `{ case, attempts }` |
+| `POST /api/cases` | case fields + `before` | 201 `{ case, attempts }` |
+| `PUT /api/cases/:id` | case fields, `before` optional | `{ case, attempts }` |
+| `DELETE /api/cases/:id` | | `{ deleted }` |
+| `POST /api/cases/:id/attempts` | `attempted_on`, `worked`, `notes`, `image` optional | 201 `{ case, attempts }` |
+| `PUT /api/cases/:id/attempts/:attempt` | same; `image` optional | `{ case, attempts }` |
+| `DELETE /api/cases/:id/attempts/:attempt` | | `{ case, attempts }` |
+
+- Case fields: `title`, `place`, `lat`, `lng`, `kind`, `spotted_on` (YYYY-MM-DD), `diagnosis`.
+  They are checked exactly as the web forms check them.
+- Photos travel as base64 strings (`before`, `image`): JPEG, PNG or WebP, up to 10 MB.
+  Replies give photo paths as `before_url` / `image_url` (`/img/...`).
+- Every changing request sends `Authorization: Bearer <token>` and
+  `Content-Type: application/json`, including a DELETE with no body. The token is a hash of
+  `ADMIN_KEY`, so changing the key signs every app out. The API never accepts the web
+  session cookie.
+- Failures reply `{ error, errors? }`, where `errors` maps a field to its message.
+
 ## Deploy
 
 One-time setup on your Cloudflare account:
@@ -135,6 +163,7 @@ deploying. Run `npm run db:migrate` again whenever a new file appears in `migrat
 - `src/routes/admit` — intake form for a new case
 - `src/routes/login`, `logout` — admin session (a cookie derived from `ADMIN_KEY`)
 - `src/routes/img/[...key]` — serves photos from R2
+- `src/routes/api` — the JSON API; `src/lib/server/api.js` holds its helpers
 - `src/routes/feed.xml`, `sitemap.xml`, `robots.txt` — an Atom feed of recently changed
   cases, and a sitemap for search engines
 - `src/lib/server/` — D1/R2 access, form validation, auth

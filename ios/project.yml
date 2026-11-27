@@ -1,0 +1,93 @@
+# Xcode project definition. Generate SlopDoctor.xcodeproj from it with XcodeGen:
+#   brew install xcodegen && xcodegen generate   (run in this folder)
+name: SlopDoctor
+options:
+  bundleIdPrefix: net.klevecz
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    # Set your Apple team here (or in Xcode → Signing & Capabilities) to run on a phone.
+    DEVELOPMENT_TEAM: ""
+    "CODE_SIGN_IDENTITY[sdk=iphonesimulator*]": "-"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    DEAD_CODE_STRIPPING: YES
+targets:
+  SlopDoctor:
+    type: application
+    platform: iOS
+    sources:
+      - path: SlopDoctor
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: net.klevecz.slopdoctor
+        PRODUCT_NAME: SlopDoctor
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: SlopDoctor/Info.plist
+    info:
+      path: SlopDoctor/Info.plist
+      properties:
+        CFBundleDisplayName: Slop Doctor
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        NSCameraUsageDescription: Take a photo of the slop you spotted.
+        NSLocationWhenInUseUsageDescription: Pin a new case where you are standing.
+        NSAppTransportSecurity:
+          # Lets the app talk to a local copy of the server (http://localhost or a LAN address)
+          # while developing. Everything else still needs HTTPS.
+          NSAllowsLocalNetworking: true
+        ITSAppUsesNonExemptEncryption: false
+  SlopDoctorTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: SlopDoctorTests
+      # The server's test photos, shared so both sides test against the same files.
+      - path: ../tests/fixtures
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - target: SlopDoctor
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: net.klevecz.slopdoctor.tests
+  SlopDoctorUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: SlopDoctorUITests
+    dependencies:
+      - target: SlopDoctor
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: net.klevecz.slopdoctor.uitests
+        TEST_TARGET_NAME: SlopDoctor
+schemes:
+  SlopDoctor:
+    build:
+      targets:
+        SlopDoctor: all
+    test:
+      config: Debug
+      gatherCoverageData: false
+      targets:
+        - SlopDoctorTests
+        - SlopDoctorUITests

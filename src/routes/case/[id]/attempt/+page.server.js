@@ -1,13 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
-import {
-	bindings,
-	deleteImages,
-	getCase,
-	putImage,
-	readAttemptForm,
-	readImage,
-	syncStatus
-} from '#lib/server/cases.js';
+import { addAttempt, bindings, getCase, readAttemptForm, readImage } from '#lib/server/cases.js';
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ params, locals }) {
@@ -30,23 +22,8 @@ export const actions = {
 		if (!image && !values.notes) errors.form = 'Add a result image or some notes.';
 		if (Object.keys(errors).length) return fail(400, { errors, values });
 
-		/** @type {string | null} */
-		let image_key = null;
-		try {
-			if (image && !('error' in image)) {
-				image_key = await putImage(env.IMAGES, c.id, 'attempt', image);
-			}
-			await env.DB.prepare(
-				`INSERT INTO attempts (case_id, attempted_on, worked, notes, image_key, created_at)
-				 VALUES (?, ?, ?, ?, ?, ?)`
-			)
-				.bind(c.id, values.attempted_on, values.worked, values.notes, image_key, Date.now())
-				.run();
-			await syncStatus(env.DB, c.id);
-		} catch (err) {
-			// Nothing points at the uploaded image, so remove it.
-			console.error('Saving the attempt failed', err);
-			await deleteImages(env.IMAGES, [image_key]).catch(() => {});
+		const saved = await addAttempt(env, c, values, image && !('error' in image) ? image : null);
+		if (saved === null) {
 			return fail(500, { errors: { form: 'The attempt couldn’t be saved. Try again.' }, values });
 		}
 

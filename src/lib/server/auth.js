@@ -1,5 +1,6 @@
-// Single-owner auth: one ADMIN_KEY secret, exchanged on /login for a session cookie.
-// The cookie holds a hash derived from the key, never the key itself.
+// Single-owner auth: one ADMIN_KEY secret, exchanged on /login for a session cookie, or on
+// POST /api/session for a bearer token (the iOS app). Both hold a hash derived from the key,
+// never the key itself.
 
 import { env } from 'cloudflare:workers';
 
@@ -56,12 +57,14 @@ async function clientHash(event, key) {
 }
 
 /**
- * Checks the typed key and, if it matches, starts a session.
+ * Checks a key against ADMIN_KEY, refusing repeated wrong guesses from one client.
+ * On a match returns the session token: the value of the web session cookie and of the
+ * API's bearer token. It changes whenever ADMIN_KEY does, which signs everyone out.
  * @param {import('@sveltejs/kit').RequestEvent} event
  * @param {string} attempt
- * @returns {Promise<{ ok: true } | { ok: false, locked: boolean, minutes: number }>}
+ * @returns {Promise<{ ok: true, token: string } | { ok: false, locked: boolean, minutes: number }>}
  */
-export async function signIn(event, attempt) {
+export async function checkKey(event, attempt) {
 	const key = adminKey();
 	if (!key) return { ok: false, locked: false, minutes: 0 };
 
@@ -90,13 +93,38 @@ export async function signIn(event, attempt) {
 	}
 
 	await env.DB.prepare(`DELETE FROM login_failures WHERE who = ?`).bind(who).run();
-	event.cookies.set(COOKIE, expected, {
+	return { ok: true, token: expected };
+}
+
+/**
+ * Checks the typed key and, if it matches, starts a session.
+ * @param {import('@sveltejs/kit').RequestEvent} event
+ * @param {string} attempt
+ * @returns {Promise<{ ok: true } | { ok: false, locked: boolean, minutes: number }>}
+ */
+export async function signIn(event, attempt) {
+	const result = await checkKey(event, attempt);
+	if (!result.ok) return result;
+	event.cookies.set(COOKIE, result.token, {
 		path: '/',
 		httpOnly: true,
 		sameSite: 'lax',
 		maxAge: MAX_AGE
 	});
 	return { ok: true };
+}
+
+/**
+ * True when the request carries `Authorization: Bearer <token>` with the current session
+ * token. The API uses only this, never the cookie, so a browser can't be tricked into
+ * making API changes with the owner's session.
+ * @param {Request} request
+ */
+export async function hasBearer(request) {
+	const key = adminKey();
+	const match = /^Bearer ([0-9a-f]{64})$/.exec(request.headers.get('authorization') ?? '');
+	if (!key || !match) return false;
+	return same(match[1], await sessionToken(key));
 }
 
 /** @param {import('@sveltejs/kit').RequestEvent} event */

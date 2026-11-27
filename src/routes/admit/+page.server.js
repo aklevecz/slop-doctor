@@ -1,5 +1,5 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { bindings, putImage, readCaseForm, readImage } from '#lib/server/cases.js';
+import { bindings, createCase, readCaseForm, readImage } from '#lib/server/cases.js';
 
 /** @type {import('./$types').PageServerLoad} */
 export function load({ locals }) {
@@ -22,32 +22,8 @@ export const actions = {
 			return fail(400, { errors, values });
 		}
 
-		const now = Date.now();
-		const row = await env.DB.prepare(
-			`INSERT INTO cases (title, place, lat, lng, kind, status, spotted_on, diagnosis, created_at, updated_at)
-			 VALUES (?, ?, ?, ?, ?, 'spotted', ?, ?, ?, ?) RETURNING id`
-		)
-			.bind(
-				values.title,
-				values.place,
-				values.lat,
-				values.lng,
-				values.kind,
-				values.spotted_on,
-				values.diagnosis,
-				now,
-				now
-			)
-			.first();
-		const id = Number(row?.id);
-
-		try {
-			const key = await putImage(env.IMAGES, id, 'before', before);
-			await env.DB.prepare(`UPDATE cases SET before_key = ? WHERE id = ?`).bind(key, id).run();
-		} catch (err) {
-			// Don't leave a case on the map with no photo behind it.
-			console.error('Photo upload failed', err);
-			await env.DB.prepare(`DELETE FROM cases WHERE id = ?`).bind(id).run();
+		const id = await createCase(env, values, before);
+		if (id === null) {
 			return fail(500, { errors: { form: 'The photo couldn’t be saved. Try again.' }, values });
 		}
 

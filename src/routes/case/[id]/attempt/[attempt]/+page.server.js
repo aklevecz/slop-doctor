@@ -1,13 +1,11 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import {
 	bindings,
-	deleteImages,
 	getCase,
 	listAttempts,
-	putImage,
 	readAttemptForm,
 	readImage,
-	syncStatus
+	updateAttempt
 } from '#lib/server/cases.js';
 
 /**
@@ -45,32 +43,16 @@ export const actions = {
 		}
 		if (Object.keys(errors).length) return fail(400, { errors, values });
 
-		/** @type {string | null} */
-		let added = null;
-		try {
-			if (image && !('error' in image)) {
-				added = await putImage(env.IMAGES, c.id, 'attempt', image);
-			}
-			await env.DB.prepare(
-				`UPDATE attempts SET attempted_on = ?, worked = ?, notes = ?, image_key = ? WHERE id = ?`
-			)
-				.bind(
-					values.attempted_on,
-					values.worked,
-					values.notes,
-					added ?? attempt.image_key,
-					attempt.id
-				)
-				.run();
-			await syncStatus(env.DB, c.id);
-		} catch (err) {
-			// The record still points at the old image, so remove the new one.
-			console.error('Saving the attempt failed', err);
-			await deleteImages(env.IMAGES, [added]).catch(() => {});
+		const saved = await updateAttempt(
+			env,
+			c,
+			attempt,
+			values,
+			image && !('error' in image) ? image : null
+		);
+		if (!saved) {
 			return fail(500, { errors: { form: 'The attempt couldn’t be saved. Try again.' }, values });
 		}
-		// Only drop the old image once the record points at the new one.
-		if (added) await deleteImages(env.IMAGES, [attempt.image_key]);
 
 		redirect(303, `/case/${c.id}`);
 	}

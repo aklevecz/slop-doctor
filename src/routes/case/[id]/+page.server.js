@@ -1,5 +1,5 @@
 import { fail } from '@sveltejs/kit';
-import { bindings, deleteImages, getCase, listAttempts, syncStatus } from '#lib/server/cases.js';
+import { bindings, getCase, listAttempts, removeAttempt } from '#lib/server/cases.js';
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load({ params, url }) {
@@ -19,9 +19,7 @@ export const actions = {
 		const attempt = (await listAttempts(env.DB, c.id)).find((a) => a.id === attemptId);
 		if (!attempt) return fail(404, { error: 'That attempt is already gone.' });
 
-		await env.DB.prepare(`DELETE FROM attempts WHERE id = ?`).bind(attempt.id).run();
-		await syncStatus(env.DB, c.id);
-		await deleteImages(env.IMAGES, [attempt.image_key]);
+		await removeAttempt(env, c, attempt);
 		return { deleted: attempt.id };
 	}
 };

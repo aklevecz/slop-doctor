@@ -1240,6 +1240,353 @@ async function main() {
 			invalid.slice(0, 160)
 		);
 
+		// ----- JSON API (the iOS app) -----
+		// Plain fetch from Node, like a native app: no Origin header and no cookies.
+		{
+			const api = async (
+				/** @type {string} */ method,
+				/** @type {string} */ path,
+				/** @type {{ token?: string, body?: unknown, type?: string, headers?: Record<string, string> }} */ o = {}
+			) => {
+				/** @type {Record<string, string>} */
+				const headers = { ...o.headers };
+				if (o.token) headers.authorization = `Bearer ${o.token}`;
+				// Like the app, every changing request says it is JSON, even a DELETE with no body:
+				// SvelteKit refuses a cross-site DELETE that has no Content-Type.
+				if (method !== 'GET') headers['content-type'] = o.type ?? 'application/json';
+				const res = await fetch(B + path, {
+					method,
+					headers,
+					body:
+						o.body === undefined
+							? undefined
+							: typeof o.body === 'string' || o.body instanceof Uint8Array
+								? o.body
+								: JSON.stringify(o.body)
+				});
+				const text = await res.text();
+				/** @type {any} */
+				let json = null;
+				try {
+					json = JSON.parse(text);
+				} catch {
+					// not JSON
+				}
+				return { status: res.status, json, text, headers: res.headers };
+			};
+			const b64 = (/** @type {string} */ name) => readFileSync(fixtures + name).toString('base64');
+			const imageStatus = async (/** @type {string} */ url) => (await fetch(B + url)).status;
+			const fields = {
+				title: 'API case',
+				place: 'Corner of 1st & Spring',
+				lat: 34.0522,
+				lng: -118.2437,
+				kind: 'signage',
+				spotted_on: '2026-11-20',
+				diagnosis: 'Letters melt into the awning.'
+			};
+
+			const list = await api('GET', '/api/cases');
+			ok(
+				'api: lists cases with photo URLs',
+				list.status === 200 &&
+					Array.isArray(list.json?.cases) &&
+					list.json.cases.length > 0 &&
+					list.json.cases.every((/** @type {any} */ c) => /^\/img\/cases\//.test(c.before_url)),
+				list.text.slice(0, 160)
+			);
+			ok('api: responses are not cached', list.headers.get('cache-control') === 'no-store');
+			const before = list.json.cases.length;
+
+			ok(
+				'api: no token means not signed in',
+				(await api('GET', '/api/session')).json?.admin === false
+			);
+			const wrong = await api('POST', '/api/session', { body: { key: 'nope' } });
+			ok(
+				'api: wrong key refused',
+				wrong.status === 401 && /didn’t match/.test(wrong.json?.error),
+				wrong.text
+			);
+			const signedIn = await api('POST', '/api/session', { body: { key: KEY } });
+			const token = signedIn.json?.token;
+			ok(
+				'api: right key returns a token',
+				signedIn.status === 200 && /^[0-9a-f]{64}$/.test(token ?? ''),
+				signedIn.text.slice(0, 120)
+			);
+			ok(
+				'api: token is recognised',
+				(await api('GET', '/api/session', { token })).json?.admin === true
+			);
+			ok(
+				'api: a made-up token is not',
+				(await api('GET', '/api/session', { token: 'a'.repeat(64) })).json?.admin === false
+			);
+
+			const anonCreate = await api('POST', '/api/cases', {
+				body: { ...fields, before: b64('after.jpg') }
+			});
+			ok('api: creating needs a token', anonCreate.status === 401, anonCreate.text);
+			const cookie = (await ctx.cookies()).find((c) => c.name === 'sd_session');
+			const cookieCreate = await api('POST', '/api/cases', {
+				body: { ...fields, before: b64('after.jpg') },
+				headers: { cookie: `sd_session=${cookie?.value}` }
+			});
+			ok(
+				'api: the web session cookie is not accepted',
+				cookieCreate.status === 401,
+				cookieCreate.text
+			);
+			const xml = await api('POST', '/api/cases', {
+				token,
+				body: '<case/>',
+				type: 'application/xml'
+			});
+			ok('api: non-JSON bodies refused', xml.status === 415, xml.text);
+			const broken = await api('POST', '/api/cases', { token, body: '{"title":' });
+			ok('api: malformed JSON refused', broken.status === 400, broken.text);
+
+			const chunk = new Uint8Array(1024 * 1024).fill(97);
+			let sent = 0;
+			const streamed = await fetch(B + '/api/session', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				// @ts-ignore Node needs this for a streamed request body
+				duplex: 'half',
+				body: new ReadableStream({
+					pull(controller) {
+						if (sent++ < 16) controller.enqueue(chunk);
+						else controller.close();
+					}
+				})
+			}).catch((e) => ({ status: `error ${e.message}` }));
+			ok(
+				'api: a streamed body without Content-Length is cut off at the limit',
+				streamed.status === 413,
+				String(streamed.status)
+			);
+			const notUtf8 = await api('POST', '/api/session', { body: Buffer.from([0x7b, 0xff, 0x7d]) });
+			ok('api: invalid UTF-8 refused', notUtf8.status === 400, notUtf8.text);
+			const empty = await api('POST', '/api/cases', { token, body: {} });
+			ok(
+				'api: validation names each missing field',
+				empty.status === 400 &&
+					['title', 'location', 'spotted_on', 'before'].every((f) => empty.json?.errors?.[f]) &&
+					typeof empty.json?.error === 'string',
+				empty.text
+			);
+			const badPin = await api('POST', '/api/cases', {
+				token,
+				body: { ...fields, lat: 95, spotted_on: '2026-02-31', before: b64('after.jpg') }
+			});
+			ok(
+				'api: impossible date and out-of-range pin refused',
+				badPin.status === 400 && badPin.json?.errors?.location && badPin.json?.errors?.spotted_on,
+				badPin.text
+			);
+			const garbage = await api('POST', '/api/cases', {
+				token,
+				body: { ...fields, before: 'not base64!' }
+			});
+			ok(
+				'api: invalid base64 refused',
+				garbage.status === 400 && garbage.json?.errors?.before,
+				garbage.text
+			);
+			const notImage = await api('POST', '/api/cases', {
+				token,
+				body: { ...fields, before: b64('not-an-image.jpg') }
+			});
+			ok(
+				'api: a file that is not an image is refused',
+				notImage.status === 400 && /JPEG, PNG or WebP/.test(notImage.json?.errors?.before),
+				notImage.text
+			);
+			ok(
+				'api: failed creates leave no case behind',
+				(await api('GET', '/api/cases')).json?.cases.length === before
+			);
+
+			const created = await api('POST', '/api/cases', {
+				token,
+				body: {
+					...fields,
+					title: `  ${'Ü'.repeat(130)}  `,
+					kind: 'bogus',
+					before: `data:image/jpeg;base64,${b64('after.jpg')}`
+				}
+			});
+			const c = created.json?.case;
+			ok(
+				'api: creates a case',
+				created.status === 201 &&
+					c?.status === 'spotted' &&
+					c.title === 'Ü'.repeat(120) &&
+					c.kind === 'other' &&
+					c.lat === fields.lat &&
+					c.lng === fields.lng &&
+					c.spotted_on === fields.spotted_on &&
+					Array.isArray(created.json?.attempts) &&
+					created.json.attempts.length === 0,
+				created.text.slice(0, 200)
+			);
+			const photo = await fetch(B + c.before_url);
+			ok(
+				'api: the stored photo is the uploaded one',
+				photo.status === 200 &&
+					photo.headers.get('content-type') === 'image/jpeg' &&
+					Buffer.from(await photo.arrayBuffer()).equals(readFileSync(fixtures + 'after.jpg'))
+			);
+			ok(
+				'api: new case is listed',
+				(await api('GET', '/api/cases')).json?.cases.some((/** @type {any} */ x) => x.id === c.id)
+			);
+			const got = await api('GET', `/api/cases/${c.id}`);
+			ok(
+				'api: reads one case',
+				got.status === 200 && got.json?.case?.id === c.id,
+				got.text.slice(0, 120)
+			);
+
+			const noAttempt = await api('POST', `/api/cases/${c.id}/attempts`, {
+				token,
+				body: { attempted_on: '2026-11-21', worked: false, notes: '  ' }
+			});
+			ok(
+				'api: an attempt needs an image or notes',
+				noAttempt.status === 400 && noAttempt.json?.errors?.form,
+				noAttempt.text
+			);
+			const failed = await api('POST', `/api/cases/${c.id}/attempts`, {
+				token,
+				body: { attempted_on: '2026-11-21', worked: false, notes: 'Inpainted the awning. Worse.' }
+			});
+			ok(
+				'api: a failed attempt puts the case in treatment',
+				failed.status === 201 &&
+					failed.json?.case?.status === 'treating' &&
+					failed.json?.attempts.length === 1 &&
+					failed.json.attempts[0].worked === false &&
+					failed.json.attempts[0].image_url === null,
+				failed.text.slice(0, 200)
+			);
+			const fixed = await api('POST', `/api/cases/${c.id}/attempts`, {
+				token,
+				body: { attempted_on: '2026-11-22', worked: true, notes: '', image: b64('second.jpg') }
+			});
+			const fix = fixed.json?.attempts?.[1];
+			ok(
+				'api: a working attempt cures the case',
+				fixed.status === 201 && fixed.json?.case?.status === 'cured' && fix?.worked === true,
+				fixed.text.slice(0, 200)
+			);
+			ok('api: the attempt image is served', (await imageStatus(fix.image_url)) === 200);
+
+			const reimaged = await api('PUT', `/api/cases/${c.id}/attempts/${fix.id}`, {
+				token,
+				body: {
+					attempted_on: '2026-11-23',
+					worked: true,
+					notes: 'Redone.',
+					image: b64('after.jpg')
+				}
+			});
+			const fix2 = reimaged.json?.attempts?.find((/** @type {any} */ a) => a.id === fix.id);
+			ok(
+				'api: editing an attempt saves it and swaps its image',
+				reimaged.status === 200 &&
+					fix2?.attempted_on === '2026-11-23' &&
+					fix2.notes === 'Redone.' &&
+					fix2.image_url !== fix.image_url &&
+					(await imageStatus(fix2.image_url)) === 200 &&
+					(await imageStatus(fix.image_url)) === 404,
+				reimaged.text.slice(0, 200)
+			);
+			const keepsImage = await api('PUT', `/api/cases/${c.id}/attempts/${fix.id}`, {
+				token,
+				body: { attempted_on: '2026-11-23', worked: false, notes: '' }
+			});
+			ok(
+				'api: editing without an image keeps the old one; status follows',
+				keepsImage.status === 200 &&
+					keepsImage.json?.case?.status === 'treating' &&
+					keepsImage.json.attempts.find((/** @type {any} */ a) => a.id === fix.id)?.image_url ===
+						fix2.image_url,
+				keepsImage.text.slice(0, 200)
+			);
+			const otherAttempt = await api('PUT', `/api/cases/${c.id}/attempts/999999`, {
+				token,
+				body: { attempted_on: '2026-11-23', notes: 'x' }
+			});
+			ok(
+				'api: unknown attempt is a JSON 404',
+				otherAttempt.status === 404 && otherAttempt.json?.error,
+				otherAttempt.text
+			);
+			const removed = await api('DELETE', `/api/cases/${c.id}/attempts/${fix.id}`, { token });
+			ok(
+				'api: deleting an attempt removes it and its image',
+				removed.status === 200 &&
+					removed.json?.attempts.length === 1 &&
+					removed.json.case.status === 'treating' &&
+					(await imageStatus(fix2.image_url)) === 404,
+				removed.text.slice(0, 200)
+			);
+			ok(
+				'api: deleting needs a token',
+				(await api('DELETE', `/api/cases/${c.id}/attempts/${failed.json.attempts[0].id}`))
+					.status === 401
+			);
+
+			const edited = await api('PUT', `/api/cases/${c.id}`, {
+				token,
+				body: { ...fields, title: 'API case, renamed', kind: 'menu', before: b64('second.jpg') }
+			});
+			ok(
+				'api: editing a case saves it and swaps its photo',
+				edited.status === 200 &&
+					edited.json?.case?.title === 'API case, renamed' &&
+					edited.json.case.kind === 'menu' &&
+					edited.json.case.status === 'treating' &&
+					edited.json.case.before_url !== c.before_url &&
+					(await imageStatus(edited.json.case.before_url)) === 200 &&
+					(await imageStatus(c.before_url)) === 404,
+				edited.text.slice(0, 200)
+			);
+			const badEdit = await api('PUT', `/api/cases/${c.id}`, {
+				token,
+				body: { ...fields, title: ' ' }
+			});
+			ok(
+				'api: a bad edit is refused and changes nothing',
+				badEdit.status === 400 &&
+					badEdit.json?.errors?.title &&
+					(await api('GET', `/api/cases/${c.id}`)).json?.case?.title === 'API case, renamed'
+			);
+
+			for (const path of ['/api/cases/999999', '/api/cases/abc', '/api/cases/0']) {
+				const r = await api('GET', path);
+				ok(
+					`api: ${path} is a JSON 404`,
+					r.status === 404 && typeof r.json?.error === 'string',
+					r.text.slice(0, 80)
+				);
+			}
+
+			const lastImage = edited.json.case.before_url;
+			const gone = await api('DELETE', `/api/cases/${c.id}`, { token });
+			ok(
+				'api: deleting a case removes it and its photos',
+				gone.status === 200 &&
+					gone.json?.deleted === c.id &&
+					(await api('GET', `/api/cases/${c.id}`)).status === 404 &&
+					(await imageStatus(lastImage)) === 404 &&
+					(await api('GET', '/api/cases')).json?.cases.length === before,
+				gone.text
+			);
+		}
+
 		// ----- not found -----
 		await page.goto(B + '/case/999999');
 		await settle(page);
