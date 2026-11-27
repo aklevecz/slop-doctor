@@ -1,0 +1,142 @@
+# Slop Doctor: the web app's checks on Linux, and the iOS app built and tested on macOS
+# against a real local copy of the server (seeded with the three demo cases).
+name: Slop Doctor
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: slop-doctor-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+                - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run check
+      - run: npm test
+
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      SERVER: http://localhost:8787
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          
+      - name: Pick the newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          XCODE=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE"
+          xcodebuild -version
+
+      - name: Generate the Xcode project
+        working-directory: ios
+        run: |
+          # Pinned: different XcodeGen versions write slightly different projects.
+          curl -sSfL -o "$RUNNER_TEMP/xcodegen.zip" \
+            https://github.com/yonaskolb/XcodeGen/releases/download/2.48.0/xcodegen.zip
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
+          XCODEGEN=$(find "$RUNNER_TEMP/xcodegen" -type f -name xcodegen -perm -u+x | head -1)
+          "$XCODEGEN" --version
+          "$XCODEGEN" generate
+          # The committed project must match project.yml.
+          if git ls-files --error-unmatch SlopDoctor.xcodeproj/project.pbxproj >/dev/null 2>&1; then
+            git diff --exit-code -- SlopDoctor.xcodeproj SlopDoctor/Info.plist
+          fi
+
+      - name: Upload the generated project
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodeproj
+          path: |
+            ios/SlopDoctor.xcodeproj
+            ios/SlopDoctor/Info.plist
+
+      - name: Start a seeded local server
+        run: |
+          npm ci
+          npm run setup
+          npm run seed
+          npm run build
+          nohup npx wrangler dev --port 8787 > "$RUNNER_TEMP/server.log" 2>&1 &
+          for i in $(seq 1 90); do
+            curl -sf "$SERVER/api/cases" > /dev/null && break
+            sleep 2
+          done
+          curl -sf "$SERVER/api/cases" | head -c 400
+
+      - name: Pick a simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          best = None
+          for runtime, items in devices.items():
+              if "iOS" not in runtime:
+                  continue
+              version = tuple(int(x) for x in runtime.rsplit("iOS-", 1)[1].split("-"))
+              for d in items:
+                  if d["name"].startswith("iPhone") and d.get("isAvailable"):
+                      key = (version, "Pro" in d["name"] and "Max" not in d["name"])
+                      if best is None or key > best[0]:
+                          best = (key, d["udid"], d["name"], runtime)
+          print(best[1]); print(best[2], best[3], file=sys.stderr)
+          ')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" || true
+
+      - name: Build and test
+        working-directory: ios
+        run: |
+          mkdir -p "$RUNNER_TEMP/screenshots"
+          set -o pipefail
+          TEST_RUNNER_SLOPDOCTOR_SERVER="$SERVER" \
+          TEST_RUNNER_SLOPDOCTOR_KEY=change-me \
+          TEST_RUNNER_SLOPDOCTOR_FIXTURES="$GITHUB_WORKSPACE/tests/fixtures" \
+          TEST_RUNNER_SLOPDOCTOR_SCREENSHOTS="$RUNNER_TEMP/screenshots" \
+          xcodebuild test \
+            -project SlopDoctor.xcodeproj \
+            -scheme SlopDoctor \
+            -destination "id=$UDID" \
+            -resultBundlePath "$RUNNER_TEMP/SlopDoctor.xcresult" \
+            -parallel-testing-enabled NO \
+            2>&1 | tee "$RUNNER_TEMP/xcodebuild.log" | grep -E '(error|warning: .*Swift|Test Case|Executed|\*\* )' || true
+          grep -q '\*\* TEST SUCCEEDED \*\*' "$RUNNER_TEMP/xcodebuild.log"
+
+      - name: Export screenshots from the result bundle
+        if: always()
+        run: |
+          xcrun xcresulttool export attachments \
+            --path "$RUNNER_TEMP/SlopDoctor.xcresult" \
+            --output-path "$RUNNER_TEMP/attachments" || true
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-results
+          path: |
+            ${{ runner.temp }}/screenshots
+            ${{ runner.temp }}/attachments
+            ${{ runner.temp }}/xcodebuild.log
+            ${{ runner.temp }}/server.log
+            ${{ runner.temp }}/SlopDoctor.xcresult

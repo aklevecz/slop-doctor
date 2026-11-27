@@ -15,7 +15,7 @@ Needs a Mac with Xcode 16 or newer.
 3. Pick the phone or a simulator and press Run.
 
 The app uses https://slop-doctor.raptorz.workers.dev. To use a local server instead
-(`npm run dev` in `slop-doctor/`), open ⋯ → Server settings and enter its address, such as
+(`npm run dev` in the repo root), open ⋯ → Server settings and enter its address, such as
 `http://localhost:5173` in the simulator or `http://<computer's LAN address>:5173` on a phone
 (start it with `npm run dev -- --host` for that).
 
@@ -44,9 +44,9 @@ The app uses https://slop-doctor.raptorz.workers.dev. To use a local server inst
 
 ## Test
 
-CI (`.github/workflows/slop-doctor.yml`) starts a local server with the demo cases and runs
+CI (`.github/workflows/ci.yml`) starts a local server with the demo cases and runs
 both test targets on an iPhone simulator. To run them on a Mac, start the server
-(`npm run setup && npm run seed && npm run dev` in `slop-doctor/`), then:
+(`npm run setup && npm run seed && npm run dev` in the repo root), then:
 
 ```sh
 TEST_RUNNER_SLOPDOCTOR_SERVER=http://localhost:5173 \

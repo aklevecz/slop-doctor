@@ -4,9 +4,8 @@ A map of slop spotted in the real world. Each pin is a case: **identify** it (ph
 diagnosis, location), **fix** it in [Repare](https://getrepare.com), and **document** the
 result as a case file with a before/after comparison.
 
-This is a self-contained app that deploys as its own **Cloudflare Worker** (not Pages).
-It lives inside the `arichive` repo but shares nothing with it, so it can be split into a
-standalone repo later (`git subtree split --prefix=slop-doctor`).
+The web app deploys as a **Cloudflare Worker** (not Pages). The native iOS app is in
+[`ios/`](ios/README.md).
 
 ## How a case moves
 
