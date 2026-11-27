@@ -17,6 +17,7 @@ struct AttemptFormView: View {
     @State private var notes: String
     @State private var image: PreparedPhoto?
     @State private var processingImage = false
+    @State private var loadingPhoto = false
     @State private var fieldErrors: [String: String] = [:]
     @State private var banner: String?
     @State private var saving = false
@@ -52,7 +53,12 @@ struct AttemptFormView: View {
                             preview: image?.preview,
                             processing: processingImage,
                             error: fieldErrors["image"],
-                            onPick: { data in Task { await process(data) } }
+                            loading: $loadingPhoto,
+                            onPick: { data in
+                                // Mark busy now, so Save stays off between the pick and the processing task.
+                                processingImage = true
+                                Task { await process(data) }
+                            }
                         )
 
                         Toggle(isOn: $worked) {
@@ -118,7 +124,7 @@ struct AttemptFormView: View {
                         Task { await save() }
                     }
                     .bold()
-                    .disabled(saving || processingImage)
+                    .disabled(saving || processingImage || loadingPhoto)
                     .accessibilityIdentifier("attempt.save")
                 }
             }

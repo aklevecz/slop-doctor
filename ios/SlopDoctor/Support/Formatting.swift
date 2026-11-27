@@ -40,8 +40,16 @@ enum Format {
         String(format: "%.5f, %.5f", lat, lng)
     }
 
-    /// A day in the given calendar (the device's by default) as YYYY-MM-DD.
-    static func ymd(_ date: Date, calendar: Calendar = .current) -> String {
+    /// The calendar for every date sent to the API or read from EXIF: Gregorian in the
+    /// device's time zone, whatever calendar the device displays (Buddhist, Japanese, …).
+    static var gregorian: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        return calendar
+    }
+
+    /// A day as YYYY-MM-DD, in the Gregorian calendar by default.
+    static func ymd(_ date: Date, calendar: Calendar = Format.gregorian) -> String {
         let parts = calendar.dateComponents([.year, .month, .day], from: date)
         let year = parts.year ?? 1970
         let month = parts.month ?? 1
@@ -49,8 +57,8 @@ enum Format {
         return String(format: "%04ld-%02ld-%02ld", year, month, day)
     }
 
-    /// YYYY-MM-DD → noon that day in the given calendar, for a date picker.
-    static func date(fromYMD text: String, calendar: Calendar = .current) -> Date? {
+    /// YYYY-MM-DD (Gregorian) → noon that day, for a date picker.
+    static func date(fromYMD text: String, calendar: Calendar = Format.gregorian) -> Date? {
         guard let parts = ymdParts(text) else { return nil }
         return calendar.date(from: DateComponents(year: parts.year, month: parts.month, day: parts.day, hour: 12))
     }

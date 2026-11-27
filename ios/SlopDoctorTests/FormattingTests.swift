@@ -51,6 +51,27 @@ final class FormattingTests: XCTestCase {
         XCTAssertTrue(Format.isValidYMD(Format.today()))
     }
 
+    func testAPIDatesAreGregorianOnABuddhistCalendarDevice() throws {
+        var buddhist = Calendar(identifier: .buddhist)
+        buddhist.timeZone = .current
+        let picked = try XCTUnwrap(buddhist.date(from: DateComponents(year: 2569, month: 11, day: 26, hour: 12)))
+        XCTAssertEqual(buddhist.component(.year, from: picked), 2569, "The device would show 2569")
+        XCTAssertEqual(Format.ymd(picked), "2026-11-26", "The API gets the Gregorian date")
+
+        let parsed = try XCTUnwrap(Format.date(fromYMD: "2026-11-26"))
+        XCTAssertEqual(buddhist.component(.year, from: parsed), 2569)
+        XCTAssertEqual(buddhist.component(.day, from: parsed), 26)
+        XCTAssertEqual(Format.ymd(parsed), "2026-11-26")
+    }
+
+    func testJapaneseCalendarDevice() throws {
+        var japanese = Calendar(identifier: .japanese)
+        japanese.timeZone = .current
+        let picked = try XCTUnwrap(Format.date(fromYMD: "2026-10-03"))
+        XCTAssertNotEqual(japanese.component(.year, from: picked), 2026)
+        XCTAssertEqual(Format.ymd(picked), "2026-10-03")
+    }
+
     func testExifDate() {
         XCTAssertEqual(PhotoProcessing.ymd(fromExif: "2026:10:03 14:22:01"), "2026-10-03")
         XCTAssertNil(PhotoProcessing.ymd(fromExif: "0000:00:00 00:00:00"))

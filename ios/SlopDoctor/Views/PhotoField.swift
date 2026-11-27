@@ -16,6 +16,9 @@ struct PhotoField: View {
     let preview: UIImage?
     let processing: Bool
     let error: String?
+    /// True while a picked library photo is still being transferred (iCloud can be slow).
+    /// The form keeps Save disabled until it is false and `processing` has finished.
+    @Binding var loading: Bool
     let onPick: (Data) -> Void
 
     @State private var item: PhotosPickerItem?
@@ -43,9 +46,10 @@ struct PhotoField: View {
                     .accessibilityHidden(true)
             }
 
+            let pickLabel = hasPhoto ? "Replace" : "Choose photo"
             HStack(spacing: 8) {
                 PhotosPicker(selection: $item, matching: .images) {
-                    Text(hasPhoto ? "Replace" : "Choose photo")
+                    Text(pickLabel)
                 }
                 .buttonStyle(.inkGhost)
                 .accessibilityIdentifier("photo.library")
@@ -72,7 +76,7 @@ struct PhotoField: View {
                 #endif
             }
 
-            if processing {
+            if loading || processing {
                 HStack(spacing: 8) {
                     ProgressView()
                     Text("Preparing photo…").capsLabel()
@@ -85,7 +89,9 @@ struct PhotoField: View {
         }
         .onChange(of: item) { _, newItem in
             guard let newItem else { return }
+            loading = true
             Task {
+                defer { loading = false }
                 do {
                     if let data = try await newItem.loadTransferable(type: Data.self) {
                         loadError = nil

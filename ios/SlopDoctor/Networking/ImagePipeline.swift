@@ -102,9 +102,12 @@ struct RemoteImage: View {
             return
         }
         do {
-            image = try await ImagePipeline.shared.image(for: url)
+            let loaded = try await ImagePipeline.shared.image(for: url)
+            // A cancelled load belongs to an old URL: the pipeline's task finishes anyway.
+            guard !Task.isCancelled, url == self.url else { return }
+            image = loaded
         } catch {
-            if !Task.isCancelled { failed = true }
+            if !Task.isCancelled, url == self.url { failed = true }
         }
     }
 }

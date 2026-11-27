@@ -11,15 +11,35 @@ struct BeforeAfterView: View {
 
     /// The share of the width showing the "before" photo.
     @State private var split: CGFloat = 0.5
-    @State private var before: UIImage?
-    @State private var after: UIImage?
+    @State private var loadedBefore: Loaded?
+    @State private var loadedAfter: Loaded?
+
+    /// An image with the URL it came from, so a late load for an old URL is never shown.
+    private struct Loaded {
+        let url: URL
+        let image: UIImage
+    }
+
+    private var before: UIImage? {
+        loadedBefore.flatMap { $0.url == beforeURL ? $0.image : nil }
+    }
+
+    private var after: UIImage? {
+        loadedAfter.flatMap { $0.url == afterURL ? $0.image : nil }
+    }
 
     var body: some View {
         if let beforeURL, let afterURL {
             comparison
                 .task(id: [beforeURL, afterURL]) {
-                    before = try? await ImagePipeline.shared.image(for: beforeURL)
-                    after = try? await ImagePipeline.shared.image(for: afterURL)
+                    // Drop images for other URLs; the pipeline's task isn't cancelled with ours.
+                    if loadedBefore?.url != beforeURL { loadedBefore = nil }
+                    if loadedAfter?.url != afterURL { loadedAfter = nil }
+                    let newBefore = try? await ImagePipeline.shared.image(for: beforeURL)
+                    let newAfter = try? await ImagePipeline.shared.image(for: afterURL)
+                    guard !Task.isCancelled else { return }
+                    if let newBefore { loadedBefore = Loaded(url: beforeURL, image: newBefore) }
+                    if let newAfter { loadedAfter = Loaded(url: afterURL, image: newAfter) }
                 }
         } else if let beforeURL {
             RemoteImage(url: beforeURL, contentMode: .fit)

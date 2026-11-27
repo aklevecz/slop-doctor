@@ -23,6 +23,7 @@ struct CaseFormView: View {
     @State private var pinFocus = 0
     @State private var photo: PreparedPhoto?
     @State private var processingPhoto = false
+    @State private var loadingPhoto = false
     @State private var note: String?
     @State private var fieldErrors: [String: String] = [:]
     @State private var banner: String?
@@ -89,7 +90,7 @@ struct CaseFormView: View {
                         Task { await save() }
                     }
                     .bold()
-                    .disabled(saving || processingPhoto)
+                    .disabled(saving || processingPhoto || loadingPhoto)
                     .accessibilityIdentifier("form.save")
                 }
             }
@@ -125,7 +126,12 @@ struct CaseFormView: View {
                 preview: photo?.preview,
                 processing: processingPhoto,
                 error: fieldErrors["before"],
-                onPick: { data in Task { await process(data) } }
+                loading: $loadingPhoto,
+                onPick: { data in
+                    // Mark busy now, so Save stays off between the pick and the processing task.
+                    processingPhoto = true
+                    Task { await process(data) }
+                }
             )
 
             field("Name", error: fieldErrors["title"]) {

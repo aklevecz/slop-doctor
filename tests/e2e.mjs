@@ -395,6 +395,16 @@ async function main() {
 			'an attempt that didn’t work puts the case In treatment',
 			(await status()) === 'in treatment'
 		);
+		{
+			// south-gps.jpg is small enough that it needs no resizing, and carries GPS data.
+			const src = await page.locator('.thumb img').first().getAttribute('src');
+			const body = await (await ctx.request.get(B + src)).body();
+			ok(
+				'a small photo that needs no resizing is stored without its EXIF location',
+				!body.includes(Buffer.from('Exif')),
+				String(src)
+			);
+		}
 		await page.waitForSelector('.compare');
 		ok(
 			'a failed attempt’s image is compared as "Attempt 1", not "After"',

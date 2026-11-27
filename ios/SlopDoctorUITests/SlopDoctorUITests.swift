@@ -40,7 +40,7 @@ final class SlopDoctorUITests: XCTestCase {
 
         // ----- Home: the three demo cases -----
         XCTAssertTrue(app.buttons["caseRow"].firstMatch.waitForExistence(timeout: 30), "The case list loads")
-        let search = element(app, "search")
+        let search = field(app, "search")
         search.tap()
         search.typeText("demo")
         XCTAssertTrue(eventually { self.element(app, "filter.all").value as? String == "3" }, "Three demo cases")
@@ -65,7 +65,7 @@ final class SlopDoctorUITests: XCTestCase {
         // ----- Sign in: one wrong key, then the right one -----
         element(app, "search.clear").tap()
         element(app, "signIn").tap()
-        let keyField = element(app, "signIn.key")
+        let keyField = field(app, "signIn.key")
         XCTAssertTrue(keyField.waitForExistence(timeout: 10))
         keyField.tap()
         keyField.typeText("definitely-not-the-key")
@@ -90,7 +90,7 @@ final class SlopDoctorUITests: XCTestCase {
         XCTAssertTrue(coordinates.label.contains("-118.26040"))
         XCTAssertTrue(element(app, "photo.preview").waitForExistence(timeout: 10))
 
-        let titleField = element(app, "form.title")
+        let titleField = field(app, "form.title")
         titleField.tap()
         titleField.typeText(Self.testTitle)
         snapshot("new-case", folder: screenshots)
@@ -109,7 +109,7 @@ final class SlopDoctorUITests: XCTestCase {
             worked.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         }
         XCTAssertTrue(eventually { worked.value as? String == "0" }, "Marked as not fixed")
-        let notes = element(app, "attempt.notes")
+        let notes = field(app, "attempt.notes")
         notes.tap()
         notes.typeText("Reprinted the hands. Still six fingers.")
         snapshot("attempt", folder: screenshots)
@@ -130,7 +130,7 @@ final class SlopDoctorUITests: XCTestCase {
 
         // ----- Rename -----
         element(app, "case.edit").tap()
-        let editTitle = element(app, "form.title")
+        let editTitle = field(app, "form.title")
         XCTAssertTrue(editTitle.waitForExistence(timeout: 10))
         editTitle.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
         editTitle.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: Self.testTitle.count + 5))
@@ -162,6 +162,20 @@ final class SlopDoctorUITests: XCTestCase {
     @MainActor
     private func element(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: identifier).firstMatch
+    }
+
+    /// A text input by identifier. Typed on purpose: a plain identifier lookup can also match
+    /// a keyboard key (the "search" return key), and typing into that fails.
+    @MainActor
+    private func field(_ app: XCUIApplication, _ identifier: String) -> XCUIElement {
+        let types = [
+            XCUIElement.ElementType.textField,
+            XCUIElement.ElementType.secureTextField,
+            XCUIElement.ElementType.textView,
+            XCUIElement.ElementType.searchField
+        ].map { NSNumber(value: $0.rawValue) }
+        let predicate = NSPredicate(format: "identifier == %@ AND elementType IN %@", identifier, types)
+        return app.descendants(matching: .any).matching(predicate).firstMatch
     }
 
     @MainActor

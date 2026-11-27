@@ -6,7 +6,7 @@
  * @param {File} file
  * @param {number} [maxSide]
  * @param {number} [quality]
- * @returns {Promise<File>} the smaller file, or the original if it can't be processed
+ * @returns {Promise<File>} the re-encoded JPEG, or the original if it can’t be processed
  */
 export async function downscale(file, maxSide = 2000, quality = 0.86) {
 	try {
@@ -27,8 +27,8 @@ export async function downscale(file, maxSide = 2000, quality = 0.86) {
 		/** @type {Blob | null} */
 		const blob = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', quality));
 		if (!blob) return file;
-		// Keep the original when re-encoding didn't help and it was already small.
-		if (scale === 1 && blob.size >= file.size && file.type === 'image/jpeg') return file;
+		// Always send the re-encoded copy, even when it is no smaller: the original may carry
+		// EXIF location data, and the only location stored should be the pin.
 		return new File([blob], file.name.replace(/\.[^.]*$/, '') + '.jpg', { type: 'image/jpeg' });
 	} catch {
 		return file;

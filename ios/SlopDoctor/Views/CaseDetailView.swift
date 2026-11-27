@@ -12,6 +12,8 @@ struct CaseDetailView: View {
 
     @State private var file: CaseFile?
     @State private var loadError: String?
+    /// The server says this case doesn't exist (deleted elsewhere).
+    @State private var notFound = false
     @State private var actionError: String?
     /// The attempt picked from the log for the comparison.
     @State private var picked: Int?
@@ -38,12 +40,25 @@ struct CaseDetailView: View {
         }
     }
 
-    private var record: SlopCase? { file?.record ?? model.cachedCase(id: caseID) }
+    private var record: SlopCase? {
+        notFound ? nil : file?.record ?? model.cachedCase(id: caseID)
+    }
     private var attempts: [Attempt] { file?.attempts ?? [] }
 
     var body: some View {
         Group {
-            if let record {
+            if notFound {
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("No such case").pageHeading()
+                        .accessibilityIdentifier("case.notFound")
+                    Text("It may have been deleted.").font(.body)
+                    Button("Back to the map") { dismiss() }
+                        .buttonStyle(.ink)
+                }
+                .foregroundStyle(Theme.ink)
+                .padding(Theme.gutter)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            } else if let record {
                 ScrollView {
                     content(record)
                         .padding(.horizontal, Theme.gutter)
@@ -347,7 +362,10 @@ struct CaseDetailView: View {
             model.upsert(fresh.record)
         } catch let error as APIError {
             if error.isCancellation { return }
-            if error.statusCode == 404 { model.remove(caseID: caseID) }
+            if error.statusCode == 404 {
+                showNotFound()
+                return
+            }
             if file == nil && record == nil {
                 loadError = error.message
             } else {
@@ -414,8 +432,30 @@ struct CaseDetailView: View {
             return
         }
         if apiError.isCancellation { return }
+        if apiError.statusCode == 404 {
+            // The case or the attempt is gone: reload, which shows "No such case" if needed.
+            actionError = apiError.message
+            Task { await load() }
+            return
+        }
         actionError = apiError.message
         if apiError.isUnauthorized { showSignIn = true }
+    }
+
+    /// Drops the stale copy and every control that would act on it.
+    private func showNotFound() {
+        model.remove(caseID: caseID)
+        file = nil
+        picked = nil
+        editing = false
+        attemptSheet = nil
+        confirmDeleteCase = false
+        confirmDeleteAttempt = false
+        attemptToDelete = nil
+        actionError = nil
+        loadError = nil
+        photoFile = nil
+        notFound = true
     }
 
     private func openInMaps(_ record: SlopCase) {
