@@ -164,6 +164,7 @@ deploying. Run `npm run db:migrate` again whenever a new file appears in `migrat
 - `src/routes/login`, `logout` — admin session (a cookie derived from `ADMIN_KEY`)
 - `src/routes/img/[...key]` — serves photos from R2
 - `src/routes/api` — the JSON API; `src/lib/server/api.js` holds its helpers
+- `ios/` — the native iOS app (SwiftUI); see `ios/README.md`
 - `src/routes/feed.xml`, `sitemap.xml`, `robots.txt` — an Atom feed of recently changed
   cases, and a sitemap for search engines
 - `src/lib/server/` — D1/R2 access, form validation, auth

@@ -1,0 +1,703 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		147BD850429B0611BF252202 /* CaseLogic.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BDE9248A04FE52567EDD348 /* CaseLogic.swift */; };
+		19907EA4EA5F8384769B45CF /* PhotoProcessing.swift in Sources */ = {isa = PBXBuildFile; fileRef = 235A27380911FE031BE9ED5E /* PhotoProcessing.swift */; };
+		1BD4E553DCE236062FC46EA7 /* LocationProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA8DE14679C92E99A7F9E00D /* LocationProvider.swift */; };
+		1F9CC013F30A6D68653BE6BB /* SignInView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EB102E447EB98E68EF1705F /* SignInView.swift */; };
+		202D01CC964611CF5E94DF51 /* FormattingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 868795BB8EA5DA8293D84039 /* FormattingTests.swift */; };
+		206F024B3DB3E4790B773DCE /* AppModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 107F62081FC93992594CF13C /* AppModelTests.swift */; };
+		223712EF8E5FDC457AFAAD3C /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2ED8D19AEB7AC7B313FD336 /* SettingsView.swift */; };
+		2EA9143DFED606B88EB3E657 /* BeforeAfterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 512C65CD214996BF2809382B /* BeforeAfterView.swift */; };
+		34D7EEA64CEF66D45DACEBF0 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8939AA756142D517F89DD9C9 /* Assets.xcassets */; };
+		3C65802D294D9F56F2F9EDE5 /* SlopDoctorUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0A6B83D382A2287DF24A9E9 /* SlopDoctorUITests.swift */; };
+		43365D2117311A48452C49CB /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 044CA1B879B2E622D84CD7A3 /* HomeView.swift */; };
+		4377F143A5F339193B882C93 /* ModelsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98BCA8042D3ACEAEC2DC0AA9 /* ModelsTests.swift */; };
+		6A980A2F61147D4F881568BE /* ImagePipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5349170E4F180D112E2F9F2A /* ImagePipeline.swift */; };
+		7254D60B82D821329C039A09 /* CaseFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 070423D8664CFC3815E28923 /* CaseFormView.swift */; };
+		74C42824A987759601576B7E /* fixtures in Resources */ = {isa = PBXBuildFile; fileRef = 2D57FAE8C24A0E9CDADEB516 /* fixtures */; };
+		87AD835DA181BDF59012A02C /* AttemptFormView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94768076174452EFE8739360 /* AttemptFormView.swift */; };
+		9026B3F44A3647452053BC51 /* CasesMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B2CFBE588948445FF6D61E8 /* CasesMap.swift */; };
+		93149BF417463AAFB491E860 /* Formatting.swift in Sources */ = {isa = PBXBuildFile; fileRef = F3B20468F6BF8A1BC19D4BFD /* Formatting.swift */; };
+		97D3F8C4F6F83D60D1B5E217 /* PinPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9F5DEB79EA48DAFDEAE7D332 /* PinPickerView.swift */; };
+		99A68545FC6B66AEF1611253 /* PhotoField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E1718AFC4E9A50C0CC4492E /* PhotoField.swift */; };
+		9B9F9A19A873A6B17355CBE0 /* APIClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1EFBB3BE4B8A8347954DE31C /* APIClient.swift */; };
+		A69478F21A55D4A1E2269052 /* SlopDoctorApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07C6CBDDC70C06A764DC9CA0 /* SlopDoctorApp.swift */; };
+		B425D6F79E72247CD00FFE86 /* APIClientTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80E8B84613FE41B7B356C6B4 /* APIClientTests.swift */; };
+		C133DA152D97D325F7E458C7 /* PhotoProcessingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9AA7EAD86E4A7EC3A696D450 /* PhotoProcessingTests.swift */; };
+		CC58454B81201EAB89E77C0D /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC4B54184F89192B8B483657 /* AppModel.swift */; };
+		CDADDEE4324F701F611E2B35 /* CameraPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF1C5C347852E1A1933B576C /* CameraPicker.swift */; };
+		E134004C3018DBA153512EDD /* CaseLogicTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A853F5741E953130A4FBB7FA /* CaseLogicTests.swift */; };
+		E324785F21D169110D9491E8 /* TestHooks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20AA8C404FADA99E4A9BD531 /* TestHooks.swift */; };
+		EE29BA6714FC94A41A71D62A /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 165C916BF6F9B65545721293 /* Models.swift */; };
+		F140A021E5AF7FA4CFFE0D60 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E7D0E462485810C60B581F4 /* Theme.swift */; };
+		FABEDC233DEF97207E9B8F2B /* CaseDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 615B8A26DFB1E0108D85CA24 /* CaseDetailView.swift */; };
+		FD722011448F9257B2AC0DA6 /* Keychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E8A174C49EBBE40C7B1E1BE /* Keychain.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		0949114C7A01A10C92CF006C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 737C6DF85316DD2AAE5D69D9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 2A014C3873B11A79279C9B15;
+			remoteInfo = SlopDoctor;
+		};
+		4E8E3DA2D467F9E31BF6A309 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 737C6DF85316DD2AAE5D69D9 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 2A014C3873B11A79279C9B15;
+			remoteInfo = SlopDoctor;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		044CA1B879B2E622D84CD7A3 /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		070423D8664CFC3815E28923 /* CaseFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaseFormView.swift; sourceTree = "<group>"; };
+		07C6CBDDC70C06A764DC9CA0 /* SlopDoctorApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SlopDoctorApp.swift; sourceTree = "<group>"; };
+		0B2CFBE588948445FF6D61E8 /* CasesMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CasesMap.swift; sourceTree = "<group>"; };
+		0EB102E447EB98E68EF1705F /* SignInView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInView.swift; sourceTree = "<group>"; };
+		107F62081FC93992594CF13C /* AppModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelTests.swift; sourceTree = "<group>"; };
+		165C916BF6F9B65545721293 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		1BDE9248A04FE52567EDD348 /* CaseLogic.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaseLogic.swift; sourceTree = "<group>"; };
+		1E7D0E462485810C60B581F4 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		1EFBB3BE4B8A8347954DE31C /* APIClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClient.swift; sourceTree = "<group>"; };
+		20AA8C404FADA99E4A9BD531 /* TestHooks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TestHooks.swift; sourceTree = "<group>"; };
+		235A27380911FE031BE9ED5E /* PhotoProcessing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoProcessing.swift; sourceTree = "<group>"; };
+		2D57FAE8C24A0E9CDADEB516 /* fixtures */ = {isa = PBXFileReference; lastKnownFileType = folder; name = fixtures; path = ../tests/fixtures; sourceTree = SOURCE_ROOT; };
+		4AAFCA6E0CEC5F197D087596 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		512C65CD214996BF2809382B /* BeforeAfterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BeforeAfterView.swift; sourceTree = "<group>"; };
+		5349170E4F180D112E2F9F2A /* ImagePipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImagePipeline.swift; sourceTree = "<group>"; };
+		615B8A26DFB1E0108D85CA24 /* CaseDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaseDetailView.swift; sourceTree = "<group>"; };
+		7E8A174C49EBBE40C7B1E1BE /* Keychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Keychain.swift; sourceTree = "<group>"; };
+		80E8B84613FE41B7B356C6B4 /* APIClientTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIClientTests.swift; sourceTree = "<group>"; };
+		868795BB8EA5DA8293D84039 /* FormattingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FormattingTests.swift; sourceTree = "<group>"; };
+		8939AA756142D517F89DD9C9 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		8E1718AFC4E9A50C0CC4492E /* PhotoField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoField.swift; sourceTree = "<group>"; };
+		92FC94F267EEDBE8374BFA7C /* SlopDoctor.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = SlopDoctor.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		94768076174452EFE8739360 /* AttemptFormView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttemptFormView.swift; sourceTree = "<group>"; };
+		98BCA8042D3ACEAEC2DC0AA9 /* ModelsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelsTests.swift; sourceTree = "<group>"; };
+		9AA7EAD86E4A7EC3A696D450 /* PhotoProcessingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoProcessingTests.swift; sourceTree = "<group>"; };
+		9F5DEB79EA48DAFDEAE7D332 /* PinPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PinPickerView.swift; sourceTree = "<group>"; };
+		A5C24E630660513916B5C691 /* SlopDoctorUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SlopDoctorUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A853F5741E953130A4FBB7FA /* CaseLogicTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaseLogicTests.swift; sourceTree = "<group>"; };
+		AC4B54184F89192B8B483657 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		B77F30E46D3634F40B029585 /* SlopDoctorTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = SlopDoctorTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		BF1C5C347852E1A1933B576C /* CameraPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraPicker.swift; sourceTree = "<group>"; };
+		D0A6B83D382A2287DF24A9E9 /* SlopDoctorUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SlopDoctorUITests.swift; sourceTree = "<group>"; };
+		DA8DE14679C92E99A7F9E00D /* LocationProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationProvider.swift; sourceTree = "<group>"; };
+		E2ED8D19AEB7AC7B313FD336 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		F3B20468F6BF8A1BC19D4BFD /* Formatting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Formatting.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		039739E0AD7E77DE4D548CDC /* SlopDoctorUITests */ = {
+			isa = PBXGroup;
+			children = (
+				D0A6B83D382A2287DF24A9E9 /* SlopDoctorUITests.swift */,
+			);
+			path = SlopDoctorUITests;
+			sourceTree = "<group>";
+		};
+		079CB04C62B73DFE101FF94B = {
+			isa = PBXGroup;
+			children = (
+				6939E13EA635071A0BEA4AF3 /* slop-doctor */,
+				B50B47769ABBE3DA85A2825F /* SlopDoctor */,
+				C0000C0F1D27AF73EF63747A /* SlopDoctorTests */,
+				039739E0AD7E77DE4D548CDC /* SlopDoctorUITests */,
+				CB4EFEEECA797E3AEB2FCA53 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		23E6A910E53A4AA606E36441 /* tests */ = {
+			isa = PBXGroup;
+			children = (
+				2D57FAE8C24A0E9CDADEB516 /* fixtures */,
+			);
+			path = tests;
+			sourceTree = "<group>";
+		};
+		26DC28018EBE6351F2E1C321 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				1BDE9248A04FE52567EDD348 /* CaseLogic.swift */,
+				165C916BF6F9B65545721293 /* Models.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		34038ACBDB47CB8915C0C559 /* Networking */ = {
+			isa = PBXGroup;
+			children = (
+				1EFBB3BE4B8A8347954DE31C /* APIClient.swift */,
+				5349170E4F180D112E2F9F2A /* ImagePipeline.swift */,
+				7E8A174C49EBBE40C7B1E1BE /* Keychain.swift */,
+			);
+			path = Networking;
+			sourceTree = "<group>";
+		};
+		6939E13EA635071A0BEA4AF3 /* slop-doctor */ = {
+			isa = PBXGroup;
+			children = (
+				23E6A910E53A4AA606E36441 /* tests */,
+			);
+			name = "slop-doctor";
+			path = ..;
+			sourceTree = "<group>";
+		};
+		83AFE07317FB87929D9C0706 /* State */ = {
+			isa = PBXGroup;
+			children = (
+				AC4B54184F89192B8B483657 /* AppModel.swift */,
+			);
+			path = State;
+			sourceTree = "<group>";
+		};
+		B50B47769ABBE3DA85A2825F /* SlopDoctor */ = {
+			isa = PBXGroup;
+			children = (
+				8939AA756142D517F89DD9C9 /* Assets.xcassets */,
+				4AAFCA6E0CEC5F197D087596 /* Info.plist */,
+				07C6CBDDC70C06A764DC9CA0 /* SlopDoctorApp.swift */,
+				26DC28018EBE6351F2E1C321 /* Models */,
+				34038ACBDB47CB8915C0C559 /* Networking */,
+				83AFE07317FB87929D9C0706 /* State */,
+				F66549DD3020A9171CE16561 /* Support */,
+				D834F7C5698656E94ED9E23C /* Views */,
+			);
+			path = SlopDoctor;
+			sourceTree = "<group>";
+		};
+		C0000C0F1D27AF73EF63747A /* SlopDoctorTests */ = {
+			isa = PBXGroup;
+			children = (
+				80E8B84613FE41B7B356C6B4 /* APIClientTests.swift */,
+				107F62081FC93992594CF13C /* AppModelTests.swift */,
+				A853F5741E953130A4FBB7FA /* CaseLogicTests.swift */,
+				868795BB8EA5DA8293D84039 /* FormattingTests.swift */,
+				98BCA8042D3ACEAEC2DC0AA9 /* ModelsTests.swift */,
+				9AA7EAD86E4A7EC3A696D450 /* PhotoProcessingTests.swift */,
+			);
+			path = SlopDoctorTests;
+			sourceTree = "<group>";
+		};
+		CB4EFEEECA797E3AEB2FCA53 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				92FC94F267EEDBE8374BFA7C /* SlopDoctor.app */,
+				B77F30E46D3634F40B029585 /* SlopDoctorTests.xctest */,
+				A5C24E630660513916B5C691 /* SlopDoctorUITests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		D834F7C5698656E94ED9E23C /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				94768076174452EFE8739360 /* AttemptFormView.swift */,
+				512C65CD214996BF2809382B /* BeforeAfterView.swift */,
+				615B8A26DFB1E0108D85CA24 /* CaseDetailView.swift */,
+				070423D8664CFC3815E28923 /* CaseFormView.swift */,
+				0B2CFBE588948445FF6D61E8 /* CasesMap.swift */,
+				044CA1B879B2E622D84CD7A3 /* HomeView.swift */,
+				8E1718AFC4E9A50C0CC4492E /* PhotoField.swift */,
+				9F5DEB79EA48DAFDEAE7D332 /* PinPickerView.swift */,
+				E2ED8D19AEB7AC7B313FD336 /* SettingsView.swift */,
+				0EB102E447EB98E68EF1705F /* SignInView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		F66549DD3020A9171CE16561 /* Support */ = {
+			isa = PBXGroup;
+			children = (
+				BF1C5C347852E1A1933B576C /* CameraPicker.swift */,
+				F3B20468F6BF8A1BC19D4BFD /* Formatting.swift */,
+				DA8DE14679C92E99A7F9E00D /* LocationProvider.swift */,
+				235A27380911FE031BE9ED5E /* PhotoProcessing.swift */,
+				20AA8C404FADA99E4A9BD531 /* TestHooks.swift */,
+				1E7D0E462485810C60B581F4 /* Theme.swift */,
+			);
+			path = Support;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		2A014C3873B11A79279C9B15 /* SlopDoctor */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 44FFEEFB4A43A7AC7C382303 /* Build configuration list for PBXNativeTarget "SlopDoctor" */;
+			buildPhases = (
+				32078E13CB7254B7C03336BD /* Sources */,
+				5443FD7BDB4EEC4D899E7E31 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = SlopDoctor;
+			packageProductDependencies = (
+			);
+			productName = SlopDoctor;
+			productReference = 92FC94F267EEDBE8374BFA7C /* SlopDoctor.app */;
+			productType = "com.apple.product-type.application";
+		};
+		CB95A9CB3BDF5310B94EFEA3 /* SlopDoctorUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 845287C0888C773D1749DF3E /* Build configuration list for PBXNativeTarget "SlopDoctorUITests" */;
+			buildPhases = (
+				49A58AEB9F1FCED517D778BF /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				6BAAB536351F9B5596D3400D /* PBXTargetDependency */,
+			);
+			name = SlopDoctorUITests;
+			packageProductDependencies = (
+			);
+			productName = SlopDoctorUITests;
+			productReference = A5C24E630660513916B5C691 /* SlopDoctorUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
+		D18E7BB2712238B4504DBD26 /* SlopDoctorTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 75547772A3316AE7E5AE7AEA /* Build configuration list for PBXNativeTarget "SlopDoctorTests" */;
+			buildPhases = (
+				A6F2679C521F18E9626687D4 /* Sources */,
+				84B5B6BE3F173EB876846312 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				FC2BBC0EF393C45BC2BB2C8B /* PBXTargetDependency */,
+			);
+			name = SlopDoctorTests;
+			packageProductDependencies = (
+			);
+			productName = SlopDoctorTests;
+			productReference = B77F30E46D3634F40B029585 /* SlopDoctorTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		737C6DF85316DD2AAE5D69D9 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					2A014C3873B11A79279C9B15 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+					CB95A9CB3BDF5310B94EFEA3 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+						TestTargetID = 2A014C3873B11A79279C9B15;
+					};
+					D18E7BB2712238B4504DBD26 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 89E772B63BDF26FD03ADD498 /* Build configuration list for PBXProject "SlopDoctor" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 079CB04C62B73DFE101FF94B;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = CB4EFEEECA797E3AEB2FCA53 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				2A014C3873B11A79279C9B15 /* SlopDoctor */,
+				D18E7BB2712238B4504DBD26 /* SlopDoctorTests */,
+				CB95A9CB3BDF5310B94EFEA3 /* SlopDoctorUITests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		5443FD7BDB4EEC4D899E7E31 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				34D7EEA64CEF66D45DACEBF0 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		84B5B6BE3F173EB876846312 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				74C42824A987759601576B7E /* fixtures in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		32078E13CB7254B7C03336BD /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				9B9F9A19A873A6B17355CBE0 /* APIClient.swift in Sources */,
+				CC58454B81201EAB89E77C0D /* AppModel.swift in Sources */,
+				87AD835DA181BDF59012A02C /* AttemptFormView.swift in Sources */,
+				2EA9143DFED606B88EB3E657 /* BeforeAfterView.swift in Sources */,
+				CDADDEE4324F701F611E2B35 /* CameraPicker.swift in Sources */,
+				FABEDC233DEF97207E9B8F2B /* CaseDetailView.swift in Sources */,
+				7254D60B82D821329C039A09 /* CaseFormView.swift in Sources */,
+				147BD850429B0611BF252202 /* CaseLogic.swift in Sources */,
+				9026B3F44A3647452053BC51 /* CasesMap.swift in Sources */,
+				93149BF417463AAFB491E860 /* Formatting.swift in Sources */,
+				43365D2117311A48452C49CB /* HomeView.swift in Sources */,
+				6A980A2F61147D4F881568BE /* ImagePipeline.swift in Sources */,
+				FD722011448F9257B2AC0DA6 /* Keychain.swift in Sources */,
+				1BD4E553DCE236062FC46EA7 /* LocationProvider.swift in Sources */,
+				EE29BA6714FC94A41A71D62A /* Models.swift in Sources */,
+				99A68545FC6B66AEF1611253 /* PhotoField.swift in Sources */,
+				19907EA4EA5F8384769B45CF /* PhotoProcessing.swift in Sources */,
+				97D3F8C4F6F83D60D1B5E217 /* PinPickerView.swift in Sources */,
+				223712EF8E5FDC457AFAAD3C /* SettingsView.swift in Sources */,
+				1F9CC013F30A6D68653BE6BB /* SignInView.swift in Sources */,
+				A69478F21A55D4A1E2269052 /* SlopDoctorApp.swift in Sources */,
+				E324785F21D169110D9491E8 /* TestHooks.swift in Sources */,
+				F140A021E5AF7FA4CFFE0D60 /* Theme.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		49A58AEB9F1FCED517D778BF /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				3C65802D294D9F56F2F9EDE5 /* SlopDoctorUITests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A6F2679C521F18E9626687D4 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B425D6F79E72247CD00FFE86 /* APIClientTests.swift in Sources */,
+				206F024B3DB3E4790B773DCE /* AppModelTests.swift in Sources */,
+				E134004C3018DBA153512EDD /* CaseLogicTests.swift in Sources */,
+				202D01CC964611CF5E94DF51 /* FormattingTests.swift in Sources */,
+				4377F143A5F339193B882C93 /* ModelsTests.swift in Sources */,
+				C133DA152D97D325F7E458C7 /* PhotoProcessingTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		6BAAB536351F9B5596D3400D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 2A014C3873B11A79279C9B15 /* SlopDoctor */;
+			targetProxy = 4E8E3DA2D467F9E31BF6A309 /* PBXContainerItemProxy */;
+		};
+		FC2BBC0EF393C45BC2BB2C8B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 2A014C3873B11A79279C9B15 /* SlopDoctor */;
+			targetProxy = 0949114C7A01A10C92CF006C /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		47EE79EEB81B63E00C6BE5F0 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = net.klevecz.slopdoctor.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = SlopDoctor;
+			};
+			name = Release;
+		};
+		527FE9B1ECE1B75CB21150BF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = net.klevecz.slopdoctor.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SlopDoctor.app/SlopDoctor";
+			};
+			name = Release;
+		};
+		682A080002AB97702A7DD93D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = net.klevecz.slopdoctor.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/SlopDoctor.app/SlopDoctor";
+			};
+			name = Debug;
+		};
+		6CFFB2688E79D4F46A1D3EEC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = net.klevecz.slopdoctor.uitests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = SlopDoctor;
+			};
+			name = Debug;
+		};
+		82F5C87D4DE357355F41D9F8 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				"CODE_SIGN_IDENTITY[sdk=iphonesimulator*]" = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = "";
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		92336CC536132EF1D9CE5C59 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				"CODE_SIGN_IDENTITY[sdk=iphonesimulator*]" = "-";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = "";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		B5DB3BC9D9B79A473DF6EC0E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = SlopDoctor/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = net.klevecz.slopdoctor;
+				PRODUCT_NAME = SlopDoctor;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		DEE91BB415C8FA8D70DAFF5C /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = SlopDoctor/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = net.klevecz.slopdoctor;
+				PRODUCT_NAME = SlopDoctor;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		44FFEEFB4A43A7AC7C382303 /* Build configuration list for PBXNativeTarget "SlopDoctor" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B5DB3BC9D9B79A473DF6EC0E /* Debug */,
+				DEE91BB415C8FA8D70DAFF5C /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		75547772A3316AE7E5AE7AEA /* Build configuration list for PBXNativeTarget "SlopDoctorTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				682A080002AB97702A7DD93D /* Debug */,
+				527FE9B1ECE1B75CB21150BF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		845287C0888C773D1749DF3E /* Build configuration list for PBXNativeTarget "SlopDoctorUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6CFFB2688E79D4F46A1D3EEC /* Debug */,
+				47EE79EEB81B63E00C6BE5F0 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		89E772B63BDF26FD03ADD498 /* Build configuration list for PBXProject "SlopDoctor" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				82F5C87D4DE357355F41D9F8 /* Debug */,
+				92336CC536132EF1D9CE5C59 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 737C6DF85316DD2AAE5D69D9 /* Project object */;
+}

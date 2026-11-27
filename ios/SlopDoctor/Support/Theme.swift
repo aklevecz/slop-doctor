@@ -278,6 +278,8 @@ struct BrandMark: View {
                 .lineLimit(1)
                 .foregroundStyle(Theme.ink)
         }
+        // Toolbars compress their items; the name should never be cut to "S…".
+        .fixedSize()
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
     }

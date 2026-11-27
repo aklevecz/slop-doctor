@@ -35,8 +35,9 @@ struct PhotoField: View {
                 Image(uiImage: preview)
                     .resizable()
                     .scaledToFit()
-                    .frame(maxHeight: 220, alignment: .leading)
+                    // Border the photo itself, not the full-width box it sits in.
                     .inkBorder()
+                    .frame(maxWidth: .infinity, maxHeight: 220, alignment: .leading)
                     .accessibilityLabel("Chosen photo")
                     .accessibilityIdentifier("photo.preview")
             } else if let existingURL {
