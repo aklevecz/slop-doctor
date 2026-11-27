@@ -5,13 +5,13 @@ import XCTest
 final class HeldURLProtocol: URLProtocol {
     nonisolated(unsafe) static var bodies: [String] = []
     nonisolated(unsafe) static var requestCount = 0
-    nonisolated(unsafe) static var started = DispatchSemaphore(value: 0)
+    nonisolated(unsafe) static var hasStarted = false
     nonisolated(unsafe) static var gate = DispatchSemaphore(value: 0)
 
     static func reset(bodies: [String]) {
         self.bodies = bodies
         requestCount = 0
-        started = DispatchSemaphore(value: 0)
+        hasStarted = false
         gate = DispatchSemaphore(value: 0)
     }
 
@@ -28,7 +28,7 @@ final class HeldURLProtocol: URLProtocol {
         let index = Self.requestCount
         Self.requestCount += 1
         if index == 0 {
-            Self.started.signal()
+            Self.hasStarted = true
             _ = Self.gate.wait(timeout: .now() + 10)
         }
         let body = Self.bodies[min(index, Self.bodies.count - 1)]
@@ -44,12 +44,6 @@ final class HeldURLProtocol: URLProtocol {
 }
 
 final class AppModelTests: XCTestCase {
-    /// Blocks until the held request has started. Synchronous on purpose: a semaphore wait
-    /// isn't allowed directly in async code, so the test calls this from a detached task.
-    private nonisolated static func waitForStart(_ started: DispatchSemaphore) -> Bool {
-        started.wait(timeout: .now() + 10) == .success
-    }
-
     private func listJSON(_ ids: [Int]) -> String {
         let cases = ids.map { id in
             Samples.caseJSON.replacingOccurrences(of: "\"id\": 7", with: "\"id\": \(id)")
@@ -72,8 +66,11 @@ final class AppModelTests: XCTestCase {
         let model = try makeModel(session: HeldURLProtocol.session())
 
         let refresh = Task { await model.refresh() }
-        let started = HeldURLProtocol.started
-        let didStart = await Task.detached { Self.waitForStart(started) }.value
+        var didStart = false
+        for _ in 0..<200 where !didStart {
+            try await Task.sleep(for: .milliseconds(50))
+            didStart = HeldURLProtocol.hasStarted
+        }
         XCTAssertTrue(didStart, "The list request started")
 
         model.remove(caseID: 2)
