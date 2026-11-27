@@ -1,5 +1,5 @@
 # Xcode project definition. Generate SlopDoctor.xcodeproj from it with XcodeGen:
-#   brew install xcodegen && xcodegen generate   (run in this folder)
+#   xcodegen generate   (run in this folder; use XcodeGen 2.48.0, as CI does)
 name: SlopDoctor
 options:
   bundleIdPrefix: net.klevecz

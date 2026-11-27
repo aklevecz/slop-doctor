@@ -35,7 +35,7 @@ The app uses https://slop-doctor.raptorz.workers.dev. To use a local server inst
 
 `project.yml` defines the project; `SlopDoctor.xcodeproj` is generated from it with
 [XcodeGen](https://github.com/yonaskolb/XcodeGen). After adding or removing files, run
-`xcodegen generate` here and commit the result. CI fails if the two disagree.
+`xcodegen generate` here (version 2.48.0, as CI uses) and commit the result. CI fails if the two disagree.
 
 - `SlopDoctor/` — the app: `Models`, `Networking` (API client, Keychain, image cache), `State`
   (`AppModel`), `Support`, `Views`.
