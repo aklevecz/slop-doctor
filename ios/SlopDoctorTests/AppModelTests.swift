@@ -44,6 +44,12 @@ final class HeldURLProtocol: URLProtocol {
 }
 
 final class AppModelTests: XCTestCase {
+    /// Blocks until the held request has started. Synchronous on purpose: a semaphore wait
+    /// isn't allowed directly in async code, so the test calls this from a detached task.
+    private nonisolated static func waitForStart(_ started: DispatchSemaphore) -> Bool {
+        started.wait(timeout: .now() + 10) == .success
+    }
+
     private func listJSON(_ ids: [Int]) -> String {
         let cases = ids.map { id in
             Samples.caseJSON.replacingOccurrences(of: "\"id\": 7", with: "\"id\": \(id)")
@@ -67,7 +73,7 @@ final class AppModelTests: XCTestCase {
 
         let refresh = Task { await model.refresh() }
         let started = HeldURLProtocol.started
-        let didStart = await Task.detached { started.wait(timeout: .now() + 10) == .success }.value
+        let didStart = await Task.detached { Self.waitForStart(started) }.value
         XCTAssertTrue(didStart, "The list request started")
 
         model.remove(caseID: 2)
